@@ -1303,6 +1303,22 @@ await descopeClient.management.sso.configureSAMLSettings(
   domains,
 );
 
+// defaultFgaRelations grants FGA relations to every user who logs in through this SSO configuration
+// when no FGA group mapping applies. It works the same with configureSAMLByMetadata,
+// configureOIDCSettings and configureXAASettings. Omit it to keep the stored relations; pass an empty
+// array to clear them.
+await descopeClient.management.sso.configureSAMLSettings(
+  tenantID,
+  {
+    idpUrl,
+    entityId,
+    idpCert,
+    defaultFgaRelations: [{ namespace: 'doc', relationDefinition: 'viewer', resource: 'doc-1' }],
+  },
+  redirectURL,
+  domains,
+);
+
 // In case SSO is configured to work with OIDC use the following
 // You can pass ssoId in case using multi SSO and you want to configure specific SSO configuration
 const name = 'some-name';

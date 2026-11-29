@@ -658,6 +658,95 @@ describe('Management SSO', () => {
     });
   });
 
+  describe('replaceDefaultFgaRelations', () => {
+    const relation = { resource: 'r1', relationDefinition: 'admin', namespace: 'company' };
+    const relationCases: [string, (typeof relation)[] | undefined, boolean][] = [
+      ['an empty array', [], true],
+      ['omitted relations', undefined, false],
+      ['a non-empty array', [relation], false],
+    ];
+
+    beforeEach(() => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        clone: () => ({
+          json: () => Promise.resolve(),
+        }),
+        status: 200,
+      });
+    });
+
+    const expectFlag = (body: Record<string, unknown>, expected: boolean) => {
+      if (expected) {
+        expect(body.replaceDefaultFgaRelations).toBe(true);
+      } else {
+        expect(body).not.toHaveProperty('replaceDefaultFgaRelations');
+      }
+    };
+
+    it.each(relationCases)(
+      'configureOIDCSettings with %s',
+      async (_, defaultFgaRelations, expected) => {
+        await management.sso.configureOIDCSettings('t1', {
+          clientId: 'cid',
+          name: 'cn',
+          ...(defaultFgaRelations ? { defaultFgaRelations } : {}),
+        });
+
+        const [path, body] = mockHttpClient.post.mock.calls[0];
+        expect(path).toBe(apiPaths.sso.oidc.configure);
+        expect(body.settings.defaultFgaRelations).toEqual(defaultFgaRelations);
+        expectFlag(body.settings, expected);
+      },
+    );
+
+    it.each(relationCases)(
+      'configureSAMLSettings with %s',
+      async (_, defaultFgaRelations, expected) => {
+        const settings = {
+          idpUrl: 'https://idp.url',
+          entityId: 'eid',
+          idpCert: 'bsae64cert',
+          ...(defaultFgaRelations ? { defaultFgaRelations } : {}),
+        };
+        await management.sso.configureSAMLSettings('t1', settings);
+
+        const [path, body] = mockHttpClient.post.mock.calls[0];
+        expect(path).toBe(apiPaths.sso.saml.configure);
+        expect(body.settings.defaultFgaRelations).toEqual(defaultFgaRelations);
+        expectFlag(body.settings, expected);
+        expect(settings).not.toHaveProperty('replaceDefaultFgaRelations');
+      },
+    );
+
+    it.each(relationCases)(
+      'configureSAMLByMetadata with %s',
+      async (_, defaultFgaRelations, expected) => {
+        await management.sso.configureSAMLByMetadata('t1', {
+          idpMetadataUrl: 'https://metadata.com',
+          ...(defaultFgaRelations ? { defaultFgaRelations } : {}),
+        });
+
+        const [path, body] = mockHttpClient.post.mock.calls[0];
+        expect(path).toBe(apiPaths.sso.saml.metadata);
+        expect(body.settings.defaultFgaRelations).toEqual(defaultFgaRelations);
+        expectFlag(body.settings, expected);
+      },
+    );
+
+    it.each(relationCases)(
+      'configureXAASettings with %s',
+      async (_, defaultFgaRelations, expected) => {
+        await management.sso.configureXAASettings('t1', { defaultFgaRelations });
+
+        const [path, body] = mockHttpClient.post.mock.calls[0];
+        expect(path).toBe(apiPaths.sso.xaa.settings);
+        expect(body.defaultFgaRelations).toEqual(defaultFgaRelations);
+        expectFlag(body, expected);
+      },
+    );
+  });
+
   describe('configureAuthType', () => {
     it('should disable a specific SSO configuration', async () => {
       const httpResponse = {
