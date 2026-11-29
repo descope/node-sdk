@@ -261,6 +261,11 @@ export type XAASettings = {
   roleMappings?: RoleMappings;
   defaultSSORoles?: string[];
   fgaMappings?: Record<string, XAAFGAGroupMapping>;
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   groupsPriority?: string[];
   groupPriorityEnabled?: boolean;
   allowOverrideRoles?: boolean;
@@ -287,6 +292,7 @@ export type XAASettingsResponse = {
   groupsMapping?: RoleMappings;
   defaultSSORoles?: string[];
   fgaMappings?: Record<string, XAAFGAGroupMapping>;
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   groupsPriority?: string[];
   groupPriorityEnabled?: boolean;
   allowOverrideRoles?: boolean;
@@ -782,6 +788,7 @@ export type SSOSAMLSettingsResponse = {
   attributeMapping: AttributeMapping;
   groupsMapping: RoleMappings;
   defaultSSORoles: string[];
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   redirectUrl: string;
   providerID?: string;
   scimProviderID?: string;
@@ -869,6 +876,11 @@ export type SSOOIDCSettings = {
   roleMappings?: OIDCRoleMapping;
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   providerID?: string;
   scimProviderID?: string;
   /** Epoch seconds of the last successful SSO test login on this configuration (read-only, ignored on configure) */
@@ -907,6 +919,11 @@ export type SSOSAMLSettings = {
   attributeMapping?: AttributeMapping;
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   /**
    * Leave the SAML AuthnRequest Descope sends to the IdP unsigned. Set it only for IdPs that reject a
    * signed request because their trusted provider entry holds no signing certificate for Descope.
@@ -960,6 +977,11 @@ export type SSOSAMLByMetadataSettings = {
   attributeMapping?: AttributeMapping;
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   /**
    * Leave the SAML AuthnRequest Descope sends to the IdP unsigned. Set it only for IdPs that reject a
    * signed request because their trusted provider entry holds no signing certificate for Descope.
