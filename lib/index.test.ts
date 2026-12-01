@@ -18,6 +18,8 @@ let invalidTokenIssuerHostMatch: string;
 let invalidTokenIssuerDeepPath: string;
 let invalidTokenIssuer: string;
 let expiredToken: string;
+let refreshKindToken: string;
+let deviceToken: string;
 let publicKeys: JWK;
 // Audience-specific tokens
 let tokenAudA: string;
@@ -95,6 +97,18 @@ describe('sdk', () => {
       .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
       .setIssuedAt()
       .setIssuer('https://descope.com/bla/bla')
+      .setExpirationTime(1981398111)
+      .sign(privateKey);
+    refreshKindToken = await new SignJWT({ drn: 'DSR' })
+      .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
+      .setIssuedAt()
+      .setIssuer('project-id')
+      .setExpirationTime(1981398111)
+      .sign(privateKey);
+    deviceToken = await new SignJWT({ dtd: 'device' })
+      .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
+      .setIssuedAt()
+      .setIssuer('project-id')
       .setExpirationTime(1981398111)
       .sign(privateKey);
     expiredToken = await new SignJWT({})
@@ -477,9 +491,9 @@ describe('sdk', () => {
       await expect(
         keySdk.validateSession(await mint({ token_type: 'access_token' })),
       ).resolves.toBeTruthy();
-      await expect(
-        keySdk.validateSession(await mint({ token_type: 'id_token' })),
-      ).resolves.toBeTruthy();
+      await expect(keySdk.validateSession(await mint({ token_type: 'id_token' }))).rejects.toThrow(
+        'token is not a session token',
+      );
       await expect(keySdk.validateSession(await mint({ drn: 'DSR' }))).rejects.toThrow(
         'token is not a session token',
       );
@@ -628,6 +642,19 @@ describe('sdk', () => {
         validToken,
       );
       expect(spyRefresh).toHaveBeenCalledWith(validToken);
+    });
+    it('should not accept a non-session token as the session', async () => {
+      const spyRefresh = jest.spyOn(sdk, 'refresh').mockResolvedValueOnce({
+        ok: true,
+        data: { sessionJwt: validToken },
+      } as SdkResponse<JWTResponse>);
+      await expect(
+        sdk.validateAndRefreshSession(refreshKindToken, refreshKindToken),
+      ).resolves.toHaveProperty('jwt', validToken);
+      expect(spyRefresh).toHaveBeenCalledWith(refreshKindToken);
+      await expect(sdk.validateAndRefreshSession(deviceToken, '')).rejects.toThrow(
+        'refresh token is required to refresh a session',
+      );
     });
     it('should refresh session token when it not given and refresh token is valid', async () => {
       const spyRefresh = jest.spyOn(sdk, 'refresh').mockResolvedValueOnce({

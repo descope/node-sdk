@@ -378,6 +378,7 @@ const nodeSdk = ({
       let token: RefreshAuthenticationInfo;
       try {
         token = await sdk.validateJwt(sessionToken, verifyOptions);
+        if (!isSessionToken(token.token)) throw Error('token is not a session token');
       } catch (error) {
         /* istanbul ignore next */
         logger?.log(`session validation failed with error ${error} - trying to refresh it`);

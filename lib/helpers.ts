@@ -38,7 +38,7 @@ export const getCookieValue = (cookie: string | null | undefined, name: string) 
  * True if the JWT claims belong to a session token (not a refresh or any other project-signed token)
  */
 export const isSessionToken = (token: Record<string, unknown>): boolean =>
-  token.drn === 'DS' || token.token_type === 'access_token' || token.token_type === 'id_token';
+  token.drn === 'DS' || token.token_type === 'access_token';
 
 /**
  * True if the JWT `iss` claim belongs to the configured Descope project.
