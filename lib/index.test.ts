@@ -46,14 +46,14 @@ const generatePathFromKeys = (obj: Record<string, any>, path: string) =>
 describe('sdk', () => {
   beforeAll(async () => {
     const { publicKey, privateKey } = await generateKeyPair('ES384');
-    validToken = await new SignJWT({})
+    validToken = await new SignJWT({ drn: 'DS' })
       .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
       .setIssuedAt()
       .setIssuer('project-id')
       .setExpirationTime(1981398111)
       .sign(privateKey);
     // Valid tokens with audience claims
-    tokenAudA = await new SignJWT({})
+    tokenAudA = await new SignJWT({ drn: 'DS' })
       .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
       .setAudience('aud-a')
       .setIssuedAt()
@@ -455,6 +455,43 @@ describe('sdk', () => {
     });
     it('should throw an error when session token expired', async () => {
       await expect(sdk.validateSession(expiredToken)).rejects.toThrow('session validation failed');
+    });
+    it('should accept only session tokens', async () => {
+      const { privateKey, publicKey } = await generateKeyPair('ES384');
+      const jwk = await exportJWK(publicKey);
+      const kid = 'token-kind-key';
+      const keySdk = createSdk({ projectId: 'project-id' });
+      jest.spyOn(keySdk.httpClient, 'get').mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ keys: [{ ...jwk, alg: 'ES384', kid, use: 'sig' }] }),
+      } as Response);
+      const mint = (claims: Record<string, unknown>) =>
+        new SignJWT(claims)
+          .setProtectedHeader({ alg: 'ES384', kid })
+          .setIssuedAt()
+          .setIssuer('project-id')
+          .setExpirationTime(1981398111)
+          .sign(privateKey);
+
+      await expect(keySdk.validateSession(await mint({ drn: 'DS' }))).resolves.toBeTruthy();
+      await expect(
+        keySdk.validateSession(await mint({ token_type: 'access_token' })),
+      ).resolves.toBeTruthy();
+      await expect(
+        keySdk.validateSession(await mint({ token_type: 'id_token' })),
+      ).resolves.toBeTruthy();
+      await expect(keySdk.validateSession(await mint({ drn: 'DSR' }))).rejects.toThrow(
+        'token is not a session token',
+      );
+      await expect(keySdk.validateSession(await mint({ dtd: 'device' }))).rejects.toThrow(
+        'token is not a session token',
+      );
+      await expect(keySdk.validateSession(await mint({ dfp: 'fingerprint' }))).rejects.toThrow(
+        'token is not a session token',
+      );
+      await expect(keySdk.validateSession(await mint({}))).rejects.toThrow(
+        'token is not a session token',
+      );
     });
   });
 
