@@ -49,7 +49,7 @@ beforeAll(async () => {
   privateKey = pair.privateKey;
   publicJwk = await exportJWK(pair.publicKey);
   jkt = await calculateJwkThumbprint(publicJwk);
-  sessionToken = tokenWithClaims({ sub: 'u1', cnf: { jkt } });
+  sessionToken = tokenWithClaims({ sub: 'u1', drn: 'DS', cnf: { jkt } });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -265,7 +265,7 @@ describe('verifyDPoPProof', () => {
 });
 
 describe('DPoP enforcement in session validation', () => {
-  const unbound = tokenWithClaims({ sub: 'u1' });
+  const unbound = tokenWithClaims({ sub: 'u1', drn: 'DS' });
   const claimsOf = (t: string) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
 
   const newSdk = () => {

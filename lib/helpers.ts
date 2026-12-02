@@ -14,6 +14,15 @@ const generateCookie = (name: string, value: string, options?: Record<string, st
     options?.cookieMaxAge || ''
   }; Path=${options?.cookiePath || '/'}; HttpOnly; Secure; SameSite=Strict`;
 
+// Only the token's own tenant entries count, never inherited Object.prototype members
+// (Object.hasOwn requires Node 16.9, engines allows 16.0)
+function getTenantClaims(authInfo: AuthenticationInfo, tenant: string) {
+  const tenants = authInfo.token[authorizedTenantsClaimName];
+  return tenants && Object.prototype.hasOwnProperty.call(tenants, tenant)
+    ? tenants[tenant]
+    : undefined;
+}
+
 /**
  * Parse the cookie string and return the value of the cookie
  * @param cookie the raw cookie string
@@ -24,6 +33,12 @@ export const getCookieValue = (cookie: string | null | undefined, name: string) 
   const match = cookie?.match(RegExp(`(?:^|[;,]\\s*)${name}=([^;]*)`));
   return match ? match[1] : null;
 };
+
+/**
+ * True if the JWT claims belong to a session token (not a refresh or any other project-signed token)
+ */
+export const isSessionToken = (token: Record<string, unknown>): boolean =>
+  token.drn === 'DS' || token.token_type === 'access_token';
 
 /**
  * True if the JWT `iss` claim belongs to the configured Descope project.
@@ -81,15 +96,6 @@ export const withCookie: SdkFnWrapper<{ refreshJwt?: string; cookies?: string[] 
 
     return { ...resp, data: { ...resp.data, refreshJwt, cookies } };
   };
-
-// Only the token's own tenant entries count, never inherited Object.prototype members
-// (Object.hasOwn requires Node 16.9, engines allows 16.0)
-function getTenantClaims(authInfo: AuthenticationInfo, tenant: string) {
-  const tenants = authInfo.token[authorizedTenantsClaimName];
-  return tenants && Object.prototype.hasOwnProperty.call(tenants, tenant)
-    ? tenants[tenant]
-    : undefined;
-}
 
 /**
  * Get the claim (used for permissions or roles) for a given tenant or top level if tenant is empty
