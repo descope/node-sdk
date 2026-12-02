@@ -70,6 +70,25 @@ function withReplaceDefaultSSORoles<T extends { defaultSSORoles?: string[] }>(bo
   return body;
 }
 
+// Same as defaultSSORoles: an explicit empty defaultFgaRelations is flagged with
+// replaceDefaultFgaRelations so it clears the stored relations.
+function withReplaceDefaultFgaRelations<T extends { defaultFgaRelations?: unknown[] }>(body: T): T {
+  if (Array.isArray(body.defaultFgaRelations) && body.defaultFgaRelations.length === 0) {
+    return { ...body, replaceDefaultFgaRelations: true };
+  }
+  return body;
+}
+
+// An empty acceptedAudiences on its own keeps the stored values, so every list the caller passes is
+// flagged with replaceAcceptedAudiences: it then replaces what is stored, and an empty list clears it.
+// Both fields are left out when the caller passes none, so an ordinary settings save keeps them.
+function withReplaceAcceptedAudiences<T extends { acceptedAudiences?: string[] }>(body: T): T {
+  if (Array.isArray(body.acceptedAudiences)) {
+    return { ...body, replaceAcceptedAudiences: true };
+  }
+  return body;
+}
+
 const withSSOSettings = (httpClient: HttpClient) => ({
   /**
    * @deprecated  Use loadSettings instead
@@ -159,10 +178,12 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     domains?: string[],
     ssoId?: string,
   ): Promise<SdkResponse<never>> => {
-    const readySettings = withReplaceDefaultSSORoles({
-      ...settings,
-      userAttrMapping: settings.attributeMapping,
-    });
+    const readySettings = withReplaceDefaultFgaRelations(
+      withReplaceDefaultSSORoles({
+        ...settings,
+        userAttrMapping: settings.attributeMapping,
+      }),
+    );
     delete readySettings.attributeMapping;
     return transformResponse(
       httpClient.post(apiPaths.sso.oidc.configure, {
@@ -203,7 +224,9 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     transformResponse(
       httpClient.post(apiPaths.sso.saml.configure, {
         tenantId,
-        settings: withReplaceDefaultSSORoles(settings),
+        settings: withReplaceDefaultFgaRelations(
+          withReplaceAcceptedAudiences(withReplaceDefaultSSORoles(settings)),
+        ),
         redirectUrl,
         domains,
         ...(ssoId ? { ssoId } : {}),
@@ -219,7 +242,9 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     transformResponse(
       httpClient.post(apiPaths.sso.saml.metadata, {
         tenantId,
-        settings: withReplaceDefaultSSORoles(settings),
+        settings: withReplaceDefaultFgaRelations(
+          withReplaceAcceptedAudiences(withReplaceDefaultSSORoles(settings)),
+        ),
         redirectUrl,
         domains,
         ...(ssoId ? { ssoId } : {}),
@@ -274,6 +299,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
         roleMappings: settings.roleMappings,
         defaultSSORoles: settings.defaultSSORoles,
         fgaMappings: settings.fgaMappings,
+        ...withReplaceDefaultFgaRelations({ defaultFgaRelations: settings.defaultFgaRelations }),
         groupsPriority: settings.groupsPriority,
         groupPriorityEnabled: settings.groupPriorityEnabled,
         allowOverrideRoles: settings.allowOverrideRoles,

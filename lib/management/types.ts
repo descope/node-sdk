@@ -261,6 +261,11 @@ export type XAASettings = {
   roleMappings?: RoleMappings;
   defaultSSORoles?: string[];
   fgaMappings?: Record<string, XAAFGAGroupMapping>;
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   groupsPriority?: string[];
   groupPriorityEnabled?: boolean;
   allowOverrideRoles?: boolean;
@@ -287,6 +292,7 @@ export type XAASettingsResponse = {
   groupsMapping?: RoleMappings;
   defaultSSORoles?: string[];
   fgaMappings?: Record<string, XAAFGAGroupMapping>;
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   groupsPriority?: string[];
   groupPriorityEnabled?: boolean;
   allowOverrideRoles?: boolean;
@@ -782,6 +788,7 @@ export type SSOSAMLSettingsResponse = {
   attributeMapping: AttributeMapping;
   groupsMapping: RoleMappings;
   defaultSSORoles: string[];
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   redirectUrl: string;
   providerID?: string;
   scimProviderID?: string;
@@ -789,6 +796,23 @@ export type SSOSAMLSettingsResponse = {
   lastSuccessTestTime?: number;
   /** True when Descope sends the SAML AuthnRequest to this IdP unsigned */
   disableSignRequest?: boolean;
+  /**
+   * Audience values a SAML assertion from this IdP may carry in place of the SP entity ID. Empty or
+   * absent when none are set.
+   */
+  acceptedAudiences?: string[];
+  /** True when SAML single logout is on for this configuration */
+  singleLogoutEnabled?: boolean;
+  /**
+   * The IdP's SingleLogoutService URL set on the configuration. Empty when it is taken from the IdP
+   * metadata.
+   */
+  idpSingleLogoutUrl?: string;
+  /**
+   * Descope's single logout URL for this configuration (read-only), to set as the Single Logout URL
+   * in the IdP.
+   */
+  spSingleLogoutUrl?: string;
 };
 
 export type SSOSettings = {
@@ -852,6 +876,11 @@ export type SSOOIDCSettings = {
   roleMappings?: OIDCRoleMapping;
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
+  /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
   providerID?: string;
   scimProviderID?: string;
   /** Epoch seconds of the last successful SSO test login on this configuration (read-only, ignored on configure) */
@@ -891,6 +920,11 @@ export type SSOSAMLSettings = {
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
   /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
+  /**
    * Leave the SAML AuthnRequest Descope sends to the IdP unsigned. Set it only for IdPs that reject a
    * signed request because their trusted provider entry holds no signing certificate for Descope.
    * Defaults to false, i.e. requests are signed.
@@ -909,6 +943,26 @@ export type SSOSAMLSettings = {
    * whatever is stored; pass false to turn JIT back on.
    */
   jitDisabled?: boolean;
+  /**
+   * Audience values a SAML assertion from this IdP may carry in place of the SP entity ID, for an IdP
+   * that sends a different audience and can't be changed. Each value must match the assertion's
+   * audience exactly (surrounding whitespace is ignored), and an empty string accepts an empty
+   * audience. Up to 20 values of up to 1000 characters each. Leave it out to keep the stored values;
+   * pass an array to replace them, or an empty array to clear them.
+   */
+  acceptedAudiences?: string[];
+  /**
+   * Turn on SAML single logout for this SSO configuration: a logout that asks for it also signs the
+   * user out at the IdP. The IdP must have single logout set up with Descope's single logout URL
+   * (`spSingleLogoutUrl` on the load response) and SP signing certificate. Off by default. Leave it
+   * out to keep whatever is stored; pass false to turn it off.
+   */
+  singleLogoutEnabled?: boolean;
+  /**
+   * The IdP's SingleLogoutService URL (HTTP-Redirect binding). Leave it out to keep whatever is
+   * stored; pass an empty string to clear it, so it is taken from the IdP metadata.
+   */
+  idpSingleLogoutUrl?: string;
 
   // NOTICE - the following fields should be overridden only in case of SSO migration, otherwise, do not modify these fields
   spACSUrl?: string;
@@ -924,6 +978,11 @@ export type SSOSAMLByMetadataSettings = {
   /** Default SSO roles. Omit to keep the stored roles, pass an empty array to clear them. */
   defaultSSORoles?: string[];
   /**
+   * FGA relations granted to every user who logs in through this SSO configuration when no FGA group
+   * mappings apply. Omit to keep the stored relations, pass an empty array to clear them.
+   */
+  defaultFgaRelations?: XAAFGAGroupMappingRelation[];
+  /**
    * Leave the SAML AuthnRequest Descope sends to the IdP unsigned. Set it only for IdPs that reject a
    * signed request because their trusted provider entry holds no signing certificate for Descope.
    * Defaults to false, i.e. requests are signed.
@@ -942,6 +1001,26 @@ export type SSOSAMLByMetadataSettings = {
    * whatever is stored; pass false to turn JIT back on.
    */
   jitDisabled?: boolean;
+  /**
+   * Audience values a SAML assertion from this IdP may carry in place of the SP entity ID, for an IdP
+   * that sends a different audience and can't be changed. Each value must match the assertion's
+   * audience exactly (surrounding whitespace is ignored), and an empty string accepts an empty
+   * audience. Up to 20 values of up to 1000 characters each. Leave it out to keep the stored values;
+   * pass an array to replace them, or an empty array to clear them.
+   */
+  acceptedAudiences?: string[];
+  /**
+   * Turn on SAML single logout for this SSO configuration: a logout that asks for it also signs the
+   * user out at the IdP. The IdP must have single logout set up with Descope's single logout URL
+   * (`spSingleLogoutUrl` on the load response) and SP signing certificate. Off by default. Leave it
+   * out to keep whatever is stored; pass false to turn it off.
+   */
+  singleLogoutEnabled?: boolean;
+  /**
+   * The IdP's SingleLogoutService URL (HTTP-Redirect binding). Leave it out to keep whatever is
+   * stored; pass an empty string to clear it, so it is taken from the IdP metadata.
+   */
+  idpSingleLogoutUrl?: string;
 
   // NOTICE - the following fields should be overridden only in case of SSO migration, otherwise, do not modify these fields
   spACSUrl?: string;
