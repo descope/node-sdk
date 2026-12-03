@@ -37,6 +37,12 @@ const mockInboundApplications: InboundApplication[] = [
     loginPageUrl: 'http://dummy.com',
     permissionsScopes: [{ name: 'scope1', description: 'scope1 description' }],
     attributesScopes: [{ name: 'attr1', description: 'attr1 description' }],
+    tokenHookSettings: {
+      flowId: 'token-hook-flow',
+      grants: ['client_credentials'],
+      timeoutMs: 2000,
+      failOpen: true,
+    },
   },
 ];
 
@@ -98,6 +104,12 @@ describe('Management InboundApplication', () => {
           description: 'test',
           clientType: 'public',
           forceDpop: true,
+          tokenHookSettings: {
+            flowId: 'token-hook-flow',
+            grants: ['client_credentials', 'refresh_token'],
+            timeoutMs: 3000,
+            failOpen: true,
+          },
         });
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.inboundApplication.create, {
@@ -112,6 +124,12 @@ describe('Management InboundApplication', () => {
         description: 'test',
         clientType: 'public',
         forceDpop: true,
+        tokenHookSettings: {
+          flowId: 'token-hook-flow',
+          grants: ['client_credentials', 'refresh_token'],
+          timeoutMs: 3000,
+          failOpen: true,
+        },
       });
 
       expect(resp).toEqual({
@@ -143,6 +161,7 @@ describe('Management InboundApplication', () => {
         description: 'desc',
         approvedCallbackUrls: ['test.com'],
         loginPageUrl: 'http://dummy.com',
+        tokenHookSettings: { flowId: 'token-hook-flow', grants: ['token_exchange'] },
       });
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.inboundApplication.update, {
@@ -153,6 +172,7 @@ describe('Management InboundApplication', () => {
         description: 'desc',
         approvedCallbackUrls: ['test.com'],
         loginPageUrl: 'http://dummy.com',
+        tokenHookSettings: { flowId: 'token-hook-flow', grants: ['token_exchange'] },
       });
 
       expect(resp).toEqual({
@@ -198,6 +218,65 @@ describe('Management InboundApplication', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+  });
+
+  describe('patchInboundApplication tokenHookSettings', () => {
+    const httpResponse = {
+      ok: true,
+      json: () => {},
+      clone: () => ({
+        json: () => Promise.resolve({}),
+      }),
+      status: 200,
+    };
+
+    it('should send the token hook settings when given', async () => {
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      await management.inboundApplication.patchApplication({
+        id: 'app1',
+        tokenHookSettings: {
+          flowId: 'token-hook-flow',
+          grants: ['jwt_bearer'],
+          timeoutMs: 1500,
+          failOpen: false,
+        },
+      });
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.inboundApplication.patch, {
+        id: 'app1',
+        tokenHookSettings: {
+          flowId: 'token-hook-flow',
+          grants: ['jwt_bearer'],
+          timeoutMs: 1500,
+          failOpen: false,
+        },
+      });
+    });
+
+    it('should send an empty flow ID to remove the hook', async () => {
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      await management.inboundApplication.patchApplication({
+        id: 'app1',
+        tokenHookSettings: { flowId: '' },
+      });
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.inboundApplication.patch, {
+        id: 'app1',
+        tokenHookSettings: { flowId: '' },
+      });
+    });
+
+    it('should not send the token hook settings when omitted', async () => {
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      await management.inboundApplication.patchApplication({ id: 'app1', name: 'name' });
+
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body).toEqual({ id: 'app1', name: 'name' });
+      expect(body).not.toHaveProperty('tokenHookSettings');
     });
   });
 

@@ -1885,6 +1885,14 @@ const { id, cleartext: secret } =
     loginPageUrl: 'http://dummy.com/login',
     clientType: 'public', // optional, 'confidential' or 'public'
     forceDpop: true, // optional, require a DPoP proof at the token endpoint (needs clientType)
+    // optional, run a management flow before access tokens are issued for the app.
+    // The flow can add or remove claims, or reject the request.
+    tokenHookSettings: {
+      flowId: 'my-token-hook-flow', // an empty flowId removes the hook
+      grants: ['client_credentials', 'token_exchange', 'jwt_bearer', 'refresh_token'],
+      timeoutMs: 2000, // optional, 0 uses the default (2000), max 5000
+      failOpen: false, // optional, true issues the token without the hook's changes if the flow fails
+    },
   });
 
 // Update an inbound application.
@@ -1902,6 +1910,7 @@ await descopeClient.management.inboundApplication.patchApplication({
   id: 'my-app-id',
   name: 'my updated app name',
   description: 'my new description',
+  // tokenHookSettings is left unchanged when omitted, send { flowId: '' } to remove the hook
 });
 
 // delete an inbound application by id.
