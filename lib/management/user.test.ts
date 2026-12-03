@@ -853,7 +853,7 @@ describe('Management User', () => {
       expect(mockHttpClient.patch).toHaveBeenCalledWith(apiPaths.user.patch, {
         loginId: 'loginId',
         displayName: 'name',
-        userTenants: [{ tenantId: 't1', roleNames: ['r1'] }],
+        userTenantsList: { items: [{ tenantId: 't1', roleNames: ['r1'] }] },
         customAttributes: { a: 'a', b: 1, c: true },
         picture: 'pic',
         verifiedEmail: true,
@@ -861,8 +861,34 @@ describe('Management User', () => {
         ssoAppIds: ['sso1', 'sso2'],
         scim: true,
         status: 'invited',
-        familyAssociations: [{ familyId: 'f1', roleNames: ['r1'] }],
+        familyAssociationsList: { items: [{ familyId: 'f1', roleNames: ['r1'] }] },
       });
+      const body = mockHttpClient.patch.mock.calls[1][1];
+      expect(body).not.toHaveProperty('userTenants');
+      expect(body).not.toHaveProperty('familyAssociations');
+    });
+
+    it('should send empty typed lists and omit unset ones', async () => {
+      const httpResponse = {
+        ok: true,
+        json: () => mockMgmtUserResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockMgmtUserResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.patch.mockResolvedValue(httpResponse);
+
+      await management.user.patch('loginId', { userTenants: [], familyAssociations: [] });
+      expect(mockHttpClient.patch).toHaveBeenCalledWith(apiPaths.user.patch, {
+        loginId: 'loginId',
+        userTenantsList: { items: [] },
+        familyAssociationsList: { items: [] },
+      });
+
+      await management.user.patch('loginId', { displayName: 'name' });
+      const body = mockHttpClient.patch.mock.calls[1][1];
+      expect(Object.keys(body).sort()).toEqual(['displayName', 'loginId']);
     });
   });
 
@@ -894,6 +920,8 @@ describe('Management User', () => {
         {
           loginId: 'user3',
           status: 'disabled',
+          userTenants: [{ tenantId: 't1', roleNames: ['r1'] }],
+          familyAssociations: [],
         },
       ]);
       expect(mockHttpClient.patch).toHaveBeenCalledWith(apiPaths.user.patchBatch, {
@@ -914,9 +942,14 @@ describe('Management User', () => {
           {
             loginId: 'user3',
             status: 'disabled',
+            userTenantsList: { items: [{ tenantId: 't1', roleNames: ['r1'] }] },
+            familyAssociationsList: { items: [] },
           },
         ],
       });
+      const sentUser = mockHttpClient.patch.mock.calls[0][1].users[2];
+      expect(sentUser).not.toHaveProperty('userTenants');
+      expect(sentUser).not.toHaveProperty('familyAssociations');
       expect(resp).toEqual({
         code: 200,
         data: mockMgmtPatchBatchResponse,
