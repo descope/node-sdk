@@ -1471,6 +1471,25 @@ export type InboundApplicationScope = {
   optional?: boolean;
 };
 
+/** Token endpoint grants that can run an inbound application token hook. */
+export type TokenHookGrant =
+  'client_credentials' | 'token_exchange' | 'jwt_bearer' | 'refresh_token';
+
+/**
+ * Runs a management flow every time the token endpoint is about to issue an access token
+ * for the inbound application. The flow can add or remove claims, or reject the request.
+ */
+export type TokenHookSettings = {
+  /** Management flow ID. An empty string removes the hook. */
+  flowId: string;
+  /** The grants that run the hook. At least one is required when `flowId` is set. */
+  grants?: TokenHookGrant[];
+  /** How long the token request waits for the flow, in milliseconds. 0 uses the default (2000), max 5000. */
+  timeoutMs?: number;
+  /** When true, a failed or timed-out flow issues the token without the hook's changes. When false (default), the token request fails. */
+  failOpen?: boolean;
+};
+
 /**
  * Represents an inbound application request in a project.
  * This type is used to create a new inbound application in a project.
@@ -1486,6 +1505,8 @@ export type InboundApplicationOptions = {
   clientType?: 'confidential' | 'public';
   /** Require a valid DPoP proof at the token endpoint. Needs a `clientType`. */
   forceDpop?: boolean;
+  /** Run a management flow before access tokens are issued. On patch, omit to leave the hook unchanged. */
+  tokenHookSettings?: TokenHookSettings;
 };
 
 /**
