@@ -165,11 +165,13 @@ describe('Management Access Keys', () => {
         name: 'name',
         description: 'description',
         roleNames: ['r1', 'r2'],
-        keyTenants: undefined,
+        keyTenantsList: undefined,
         customClaims: { k1: 'v1' },
         permittedIps: ['1.2.3.4'],
         customAttributes: { customAttr1: 'value1' },
       });
+      expect(mockHttpClient.post.mock.calls[0][1].keyTenantsList).toBeUndefined();
+      expect(mockHttpClient.post.mock.calls[0][1].keyTenants).toBeUndefined();
 
       expect(resp).toEqual({
         code: 200,
@@ -177,6 +179,29 @@ describe('Management Access Keys', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+
+    it('should send tenants as a typed list', async () => {
+      const httpResponse = {
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockMgmtAccessKeyResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      await management.accessKey.update('id', 'name', undefined, undefined, [
+        { tenantId: 't1', roleNames: ['r1'] },
+      ]);
+      await management.accessKey.update('id', 'name', undefined, undefined, []);
+
+      const [first, second] = mockHttpClient.post.mock.calls.map((c) => c[1]);
+      expect(first.keyTenantsList).toEqual({ items: [{ tenantId: 't1', roleNames: ['r1'] }] });
+      expect(second.keyTenantsList).toEqual({ items: [] });
+      expect(first).not.toHaveProperty('keyTenants');
+      expect(second).not.toHaveProperty('keyTenants');
     });
   });
 

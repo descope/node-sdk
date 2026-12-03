@@ -111,7 +111,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
         name,
         description,
         roleNames: roles,
-        keyTenants: tenants,
+        keyTenantsList: tenants ? { items: tenants } : undefined,
         customClaims,
         permittedIps,
         customAttributes,
