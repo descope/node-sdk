@@ -135,12 +135,6 @@ const nodeSdk = ({
   let keysAttemptedAt = 0; // last fetch attempt
   let keysFetch: Promise<void> | undefined;
 
-  const importAndTrackPublicKey = async (jwk: JWK) => {
-    const imported = await importPublicKey(jwk);
-    if (imported[1].alg === ML_DSA_44) sendProtocolVersion = true;
-    return imported;
-  };
-
   const fetchKeysFrom = async (apiVersion: string) => {
     const resp = await coreSdk.httpClient.get(`${apiVersion}/keys/${projectId}`);
     if (!resp.ok) {
@@ -148,13 +142,19 @@ const nodeSdk = ({
         status: resp.status,
       });
     }
-    const publicKeys: JWK[] = (await resp.json())?.keys;
-    if (!Array.isArray(publicKeys) || !publicKeys.length)
-      throw Error('failed to fetch public keys, invalid response');
+    let publicKeys: JWK[] | undefined;
+    try {
+      publicKeys = (await resp.json())?.keys;
+    } catch (e) {
+      publicKeys = undefined;
+    }
+    if (!Array.isArray(publicKeys))
+      throw Object.assign(Error('failed to fetch public keys, invalid response'), {
+        notKeySet: true,
+      });
+    if (!publicKeys.length) throw Error('failed to fetch public keys, invalid response');
     const identifiedKeys = publicKeys.filter((key) => key.kid);
-    const imports = await Promise.allSettled(
-      identifiedKeys.map((key) => importAndTrackPublicKey(key)),
-    );
+    const imports = await Promise.allSettled(identifiedKeys.map((key) => importPublicKey(key)));
     const importedKeys = imports.flatMap((result, index) => {
       if (result.status === 'fulfilled') return [result.value];
       const { kid, kty, alg } = identifiedKeys[index];
@@ -169,7 +169,7 @@ const nodeSdk = ({
   const fetchKeys = async () => {
     if (publicKey) {
       try {
-        return new Map([await importAndTrackPublicKey(JSON.parse(publicKey))]);
+        return new Map([await importPublicKey(JSON.parse(publicKey))]);
       } catch (e) {
         logger?.error('Failed to parse the provided public key', e);
         throw new Error(`Failed to parse public key. Error: ${e}`);
@@ -179,8 +179,8 @@ const nodeSdk = ({
     try {
       return await fetchKeysFrom('v3');
     } catch (e) {
-      if (e?.status !== 404) throw e;
-      logger?.debug('v3 public keys route not found, falling back to v2');
+      if (e?.status !== 404 && !e?.notKeySet) throw e;
+      logger?.debug('v3 public keys route unavailable, falling back to v2');
       return fetchKeysFrom('v2');
     }
   };
@@ -190,6 +190,7 @@ const nodeSdk = ({
     keysAttemptedAt = Date.now();
     try {
       keys = await fetchKeys();
+      sendProtocolVersion = [...keys.values()].some(({ alg }) => alg === ML_DSA_44);
       keysFetchedAt = Date.now();
     } catch (e) {
       logger?.warn?.('Failed to fetch public keys', e);
