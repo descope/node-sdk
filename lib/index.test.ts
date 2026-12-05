@@ -1422,6 +1422,19 @@ describe('sdk', () => {
       ]);
     });
 
+    it('should fall back to the v2 keys route when v3 returns a 200 that is not a key set', async () => {
+      const { keysSdk, fetchMock } = fetchSdk((url) =>
+        url.includes('/v3/')
+          ? new Response('<html></html>', { status: 200 })
+          : new Response(JSON.stringify({ keys: keySet })),
+      );
+      await expect(keysSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        'https://api.descope.com/v3/keys/project-id',
+        'https://api.descope.com/v2/keys/project-id',
+      ]);
+    });
+
     it('should skip ML-DSA keys and omit the protocol version header without ML-DSA support', async () => {
       const importKey = crypto.subtle.importKey.bind(crypto.subtle);
       jest
@@ -1520,6 +1533,18 @@ describe('sdk', () => {
         const [url] = fetchMock.mock.calls[0] as unknown as [string];
         expect(url).toBe('https://api.descope.com/v3/keys/project-id');
         expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
+      });
+
+      it('should stop sending the protocol version header after a refresh drops the ML-DSA-44 key', async () => {
+        let keysResponseBody: JWK[] = keySet;
+        const { keysSdk, fetchMock } = fetchSdk(
+          () => new Response(JSON.stringify({ keys: keysResponseBody })),
+        );
+        await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
+        expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
+        keysResponseBody = keySet.filter((key) => key.kty !== 'AKP');
+        await expect(validateAfterKeysTtl(tokens.RS256, keysSdk)).resolves.toBeDefined();
+        expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBeNull();
       });
 
       it.each(['RS256', 'ML-DSA-44'])(
