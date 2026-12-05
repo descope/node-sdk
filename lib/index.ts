@@ -7,7 +7,7 @@ import createSdk, {
   createHttpClient,
   RequestConfig,
 } from '@descope/core-js-sdk';
-import { JWK, JWTHeaderParameters, KeyLike, errors, importJWK, jwtVerify } from 'jose';
+import { JWK, JWTHeaderParameters, base64url, errors, importJWK, jwtVerify } from 'jose';
 import {
   permissionsClaimName,
   refreshTokenCookieName,
@@ -38,6 +38,32 @@ import { DPoPJtiStore, verifyDPoPProof } from './dpop';
 const KEYS_TTL_MS = 10 * 60 * 1000;
 const KEYS_MAX_AGE_MS = 60 * 60 * 1000;
 const UNKNOWN_KID_COOLDOWN_MS = 30 * 1000;
+const ML_DSA_44 = 'ML-DSA-44';
+const ML_DSA_44_PUBLIC_KEY_BYTES = 1312;
+
+type PublicKey = { key: CryptoKey | Uint8Array; alg: string };
+
+let mlDsaProbe: Promise<void> | undefined;
+const probeMlDsaSupport = () => {
+  mlDsaProbe ??= importJWK({
+    kty: 'AKP',
+    alg: ML_DSA_44,
+    pub: base64url.encode(new Uint8Array(ML_DSA_44_PUBLIC_KEY_BYTES)),
+  }).then(
+    () => {},
+    () => {},
+  );
+  return mlDsaProbe;
+};
+
+const importPublicKey = async (jwk: JWK): Promise<[string, PublicKey]> => {
+  if (jwk.kty === 'oct') throw Error('unsupported key type oct');
+  if (jwk.kty === 'AKP') {
+    if (jwk.alg !== ML_DSA_44) throw Error(`unsupported key alg ${jwk.alg}`);
+    await probeMlDsaSupport();
+  }
+  return [jwk.kid, { key: await importJWK(jwk), alg: jwk.alg }];
+};
 
 declare const BUILD_VERSION: string;
 
@@ -62,6 +88,13 @@ const nodeSdk = ({
   fgaCacheUrl,
   ...config
 }: NodeSdkArgs) => {
+  let sendProtocolVersion = false;
+  const addProtocolVersionHeader = (requestConfig: RequestConfig) => {
+    if (!sendProtocolVersion || publicKey) return;
+    // eslint-disable-next-line no-param-reassign
+    requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
+  };
+
   const nodeHeaders = {
     'x-descope-sdk-name': 'nodejs',
     'x-descope-sdk-node-version': globalThis.process?.versions?.node || '',
@@ -86,6 +119,7 @@ const nodeSdk = ({
               ? authManagementKey
               : `${requestConfig.token}:${authManagementKey}`;
           }
+          addProtocolVersionHeader(requestConfig);
 
           return requestConfig;
         },
@@ -96,34 +130,59 @@ const nodeSdk = ({
 
   const { projectId, logger } = config;
 
-  let keys = new Map<string, KeyLike | Uint8Array>();
+  let keys = new Map<string, PublicKey>();
   let keysFetchedAt = 0; // last successful fetch
   let keysAttemptedAt = 0; // last fetch attempt
   let keysFetch: Promise<void> | undefined;
+
+  const importAndTrackPublicKey = async (jwk: JWK) => {
+    const imported = await importPublicKey(jwk);
+    if (imported[1].alg === ML_DSA_44) sendProtocolVersion = true;
+    return imported;
+  };
+
+  const fetchKeysFrom = async (apiVersion: string) => {
+    const resp = await coreSdk.httpClient.get(`${apiVersion}/keys/${projectId}`);
+    if (!resp.ok) {
+      throw Object.assign(Error(`failed to fetch public keys, status ${resp.status}`), {
+        status: resp.status,
+      });
+    }
+    const publicKeys: JWK[] = (await resp.json())?.keys;
+    if (!Array.isArray(publicKeys) || !publicKeys.length)
+      throw Error('failed to fetch public keys, invalid response');
+    const identifiedKeys = publicKeys.filter((key) => key.kid);
+    const imports = await Promise.allSettled(
+      identifiedKeys.map((key) => importAndTrackPublicKey(key)),
+    );
+    const importedKeys = imports.flatMap((result, index) => {
+      if (result.status === 'fulfilled') return [result.value];
+      const { kid, kty, alg } = identifiedKeys[index];
+      logger?.debug('Skipping public key that failed to import', { kid, kty, alg });
+      return [];
+    });
+    if (!importedKeys.length) throw Error('failed to import any public key');
+    return new Map(importedKeys);
+  };
 
   /** Fetch the public keys (JWKs) from Descope for the configured project */
   const fetchKeys = async () => {
     if (publicKey) {
       try {
-        const parsedKey = JSON.parse(publicKey);
-        const key = await importJWK(parsedKey);
-        return new Map([[parsedKey.kid, key]]);
+        return new Map([await importAndTrackPublicKey(JSON.parse(publicKey))]);
       } catch (e) {
         logger?.error('Failed to parse the provided public key', e);
         throw new Error(`Failed to parse public key. Error: ${e}`);
       }
     }
 
-    const resp = await coreSdk.httpClient.get(`v2/keys/${projectId}`);
-    if (!resp.ok) throw Error(`failed to fetch public keys, status ${resp.status}`);
-    const publicKeys: JWK[] = (await resp.json())?.keys;
-    if (!Array.isArray(publicKeys) || !publicKeys.length)
-      throw Error('failed to fetch public keys, invalid response');
-    const kidJwksPairs = await Promise.all(
-      publicKeys.map(async (key) => [key.kid, await importJWK(key)] as const),
-    );
-
-    return new Map(kidJwksPairs.filter(([kid]) => kid) as [string, KeyLike | Uint8Array][]);
+    try {
+      return await fetchKeysFrom('v3');
+    } catch (e) {
+      if (e?.status !== 404) throw e;
+      logger?.debug('v3 public keys route not found, falling back to v2');
+      return fetchKeysFrom('v2');
+    }
   };
 
   /** Replace the cached keys with a fresh set, keeping the current set if the fetch fails */
@@ -158,6 +217,7 @@ const nodeSdk = ({
         (requestConfig: RequestConfig) => {
           // eslint-disable-next-line no-param-reassign
           requestConfig.token = managementKey;
+          addProtocolVersionHeader(requestConfig);
           if (rateLimitTier) {
             // eslint-disable-next-line no-param-reassign
             requestConfig.headers = {
@@ -236,7 +296,7 @@ const nodeSdk = ({
     management,
 
     /** Get the key that can validate the given JWT KID in the header. Can retrieve the public key from local cache or from Descope. */
-    async getKey(header: JWTHeaderParameters): Promise<KeyLike | Uint8Array> {
+    async getKey(header: JWTHeaderParameters): Promise<CryptoKey | Uint8Array> {
       if (!header?.kid) throw Error('header.kid must not be empty');
       const { kid } = header;
 
@@ -260,8 +320,9 @@ const nodeSdk = ({
       const key =
         publicKey || Date.now() - keysFetchedAt < KEYS_MAX_AGE_MS ? keys.get(kid) : undefined;
       if (!key) throw Error('failed to fetch matching key');
+      if (header.alg !== key.alg) throw Error('token alg does not match key alg');
 
-      return key;
+      return key.key;
     },
 
     /**
@@ -283,6 +344,7 @@ const nodeSdk = ({
           // Issuer can be project ID, project URL, or URL with extra segments (e.g. MCP)
           throw new errors.JWTClaimValidationFailed(
             'unexpected "iss" claim value',
+            token,
             'iss',
             'check_failed',
           );
