@@ -2,7 +2,6 @@ import { createHash } from 'crypto';
 import {
   CompactSign,
   JWK,
-  KeyLike,
   SignJWT,
   calculateJwkThumbprint,
   exportJWK,
@@ -13,7 +12,7 @@ import { verifyDPoPProof } from './dpop';
 
 const URL = 'https://api.example.com/resource';
 
-let privateKey: KeyLike;
+let privateKey: CryptoKey;
 let publicJwk: JWK;
 let sessionToken: string;
 let jkt: string;
@@ -25,7 +24,7 @@ const athOf = (token: string) => createHash('sha256').update(token).digest('base
 type ProofOpts = {
   header?: Record<string, unknown>;
   claims?: Record<string, unknown>;
-  key?: KeyLike;
+  key?: CryptoKey;
   token?: string;
 };
 

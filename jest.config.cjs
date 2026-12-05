@@ -15,13 +15,23 @@ module.exports = {
 
   // A set of global variables that need to be available in all test environments
   globals: {
-    'ts-jest': {
-      tsconfig: 'tsconfig.json',
-    },
     BUILD_VERSION: 'one.two.three',
   },
 
-  preset: 'ts-jest',
+  transform: {
+    '^.+\\.[tj]s$': [
+      'ts-jest',
+      {
+        isolatedModules: true,
+        tsconfig: {
+          ...require('./tsconfig.json').compilerOptions,
+          allowJs: true,
+          target: 'es2022',
+        },
+      },
+    ],
+  },
+  transformIgnorePatterns: ['/node_modules/(?!jose/)'],
   moduleDirectories: ['node_modules', 'lib'],
 
   testTimeout: 2000,
