@@ -90,7 +90,7 @@ const nodeSdk = ({
 }: NodeSdkArgs) => {
   let sendProtocolVersion = false;
   const addProtocolVersionHeader = (requestConfig: RequestConfig) => {
-    if (!sendProtocolVersion) return;
+    if (!sendProtocolVersion || publicKey) return;
     // eslint-disable-next-line no-param-reassign
     requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
   };

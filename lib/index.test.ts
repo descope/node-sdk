@@ -4,6 +4,7 @@ import {
   SignJWT,
   base64url,
   exportJWK,
+  exportSPKI,
   JWTHeaderParameters,
   generateKeyPair,
   importJWK,
@@ -1367,6 +1368,27 @@ describe('sdk', () => {
       expect(error?.message).toBe('token alg does not match key alg');
     });
 
+    it('should reject a token with alg none', async () => {
+      const { keysSdk } = sdkWithKeys(keySet);
+      const encode = (value: object) => base64url.encode(JSON.stringify(value));
+      const token = `${encode({ alg: 'none', kid: 'RS256-key' })}.${encode({ drn: 'DS', iss: 'project-id', exp: 1981398111 })}.`;
+      const error = await rejectionOf(keysSdk.validateJwt(token));
+      expect(error).toBeInstanceOf(Error);
+    });
+
+    it('should reject an HS256 token signed with the RSA public key bytes as the secret', async () => {
+      const { keysSdk } = sdkWithKeys(keySet);
+      const rsaJwk = keySet.find((key) => key.alg === 'RS256');
+      const pem = await exportSPKI((await importJWK(rsaJwk, 'RS256')) as CryptoKey);
+      const hmacSecrets = [new TextEncoder().encode(pem), base64url.decode(rsaJwk.n)];
+      const errors = await Promise.all(
+        hmacSecrets.map(async (secret) =>
+          rejectionOf(keysSdk.validateJwt(await signToken('HS256', 'RS256-key', secret))),
+        ),
+      );
+      errors.forEach((error) => expect(error?.message).toBe('token alg does not match key alg'));
+    });
+
     const validateAfterKeysTtl = async (token: string, keysSdk: ReturnType<typeof createSdk>) => {
       const realNow = Date.now();
       jest.spyOn(Date, 'now').mockReturnValue(realNow + 11 * 60 * 1000);
@@ -1500,22 +1522,25 @@ describe('sdk', () => {
         expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
       });
 
-      it('should not send the protocol version header from an instance pinned to a non-AKP key', async () => {
-        const { keysSdk, fetchMock, createFreshSdk } = fetchSdk(
-          () => new Response(JSON.stringify({ keys: keySet })),
-        );
-        await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
-        const pinnedFetchMock = jest.fn(async () => new Response('{}'));
-        const rs256Key = keySet.find((key) => key.alg === 'RS256');
-        const pinnedSdk = createFreshSdk({
-          projectId: 'project-id',
-          fetch: pinnedFetchMock as any,
-          publicKey: JSON.stringify(rs256Key),
-        });
-        await expect(pinnedSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
-        expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
-        expect(await protocolVersionHeaderOnNextRequest(pinnedSdk, pinnedFetchMock)).toBeNull();
-      });
+      it.each(['RS256', 'ML-DSA-44'])(
+        'should not send the protocol version header from an instance pinned to a %s key',
+        async (alg) => {
+          const { keysSdk, fetchMock, createFreshSdk } = fetchSdk(
+            () => new Response(JSON.stringify({ keys: keySet })),
+          );
+          await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
+          const pinnedFetchMock = jest.fn(async () => new Response('{}'));
+          const pinnedKey = keySet.find((key) => key.alg === alg);
+          const pinnedSdk = createFreshSdk({
+            projectId: 'project-id',
+            fetch: pinnedFetchMock as any,
+            publicKey: JSON.stringify(pinnedKey),
+          });
+          await expect(pinnedSdk.validateJwt(tokens[alg])).resolves.toBeDefined();
+          expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
+          expect(await protocolVersionHeaderOnNextRequest(pinnedSdk, pinnedFetchMock)).toBeNull();
+        },
+      );
     });
   });
 
