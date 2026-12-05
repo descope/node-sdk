@@ -143,7 +143,11 @@ const nodeSdk = ({
 
   const fetchKeysFrom = async (apiVersion: string) => {
     const resp = await coreSdk.httpClient.get(`${apiVersion}/keys/${projectId}`);
-    if (!resp.ok) throw Error(`failed to fetch public keys, status ${resp.status}`);
+    if (!resp.ok) {
+      throw Object.assign(Error(`failed to fetch public keys, status ${resp.status}`), {
+        status: resp.status,
+      });
+    }
     const publicKeys: JWK[] = (await resp.json())?.keys;
     if (!Array.isArray(publicKeys) || !publicKeys.length)
       throw Error('failed to fetch public keys, invalid response');
@@ -175,9 +179,8 @@ const nodeSdk = ({
     try {
       return await fetchKeysFrom('v3');
     } catch (e) {
-      logger?.debug('Failed to fetch v3 public keys, falling back to v2', {
-        error: e instanceof Error ? e.message : String(e),
-      });
+      if (e?.status !== 404) throw e;
+      logger?.debug('v3 public keys route not found, falling back to v2');
       return fetchKeysFrom('v2');
     }
   };

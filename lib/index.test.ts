@@ -369,17 +369,13 @@ describe('sdk', () => {
       });
 
       it('should retry an unknown kid right after a failed fetch', async () => {
-        httpGet
-          .mockRejectedValueOnce(new Error('network down'))
-          .mockRejectedValueOnce(new Error('network down'));
+        httpGet.mockRejectedValueOnce(new Error('network down'));
         await expect(lookup(publicKeys.kid!)).rejects.toThrow('failed to fetch matching key');
         await expect(lookup(publicKeys.kid!)).resolves.toBeDefined();
         expect(keyFetches()).toBe(2);
 
         now += COOLDOWN;
-        httpGet
-          .mockRejectedValueOnce(new Error('network down'))
-          .mockRejectedValueOnce(new Error('network down'));
+        httpGet.mockRejectedValueOnce(new Error('network down'));
         await expect(lookup(secondKey.kid!)).rejects.toThrow('failed to fetch matching key');
         httpGet.mockResolvedValue(keysResponse([publicKeys, secondKey]));
         await expect(lookup(secondKey.kid!)).resolves.toBeDefined();
@@ -1371,16 +1367,30 @@ describe('sdk', () => {
       expect(error?.message).toBe('token alg does not match key alg');
     });
 
-    it('should fail when no key in the set can be imported', async () => {
-      const { keysSdk } = sdkWithKeys([{ kty: 'AKP', alg: 'ML-DSA-87', kid: 'k', pub: 'AA' }]);
-      const error = await rejectionOf(keysSdk.validateJwt(tokens.RS256));
-      expect(error?.message).toBe('failed to fetch matching key');
+    const validateAfterKeysTtl = async (token: string, keysSdk: ReturnType<typeof createSdk>) => {
+      const realNow = Date.now();
+      jest.spyOn(Date, 'now').mockReturnValue(realNow + 11 * 60 * 1000);
+      return keysSdk.validateJwt(token);
+    };
+
+    it('should keep the cached keys when a refresh returns no importable key', async () => {
+      let keysResponseBody: JWK[] = keySet;
+      const { keysSdk, fetchMock } = fetchSdk(
+        () => new Response(JSON.stringify({ keys: keysResponseBody })),
+      );
+      await expect(keysSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
+      keysResponseBody = [{ kty: 'AKP', alg: 'ML-DSA-87', kid: 'k', pub: 'AA' }];
+      await expect(validateAfterKeysTtl(tokens.RS256, keysSdk)).resolves.toBeDefined();
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        'https://api.descope.com/v3/keys/project-id',
+        'https://api.descope.com/v3/keys/project-id',
+      ]);
     });
 
-    it('should fall back to the v2 keys route on any v3 error', async () => {
+    it('should fall back to the v2 keys route on a v3 404', async () => {
       const { keysSdk, fetchMock } = fetchSdk((url) =>
         url.includes('/v3/')
-          ? new Response('{}', { status: 500 })
+          ? new Response('{}', { status: 404 })
           : new Response(JSON.stringify({ keys: keySet })),
       );
       await expect(keysSdk.validateJwt(tokens.ES256)).resolves.toBeDefined();
@@ -1440,6 +1450,22 @@ describe('sdk', () => {
     });
 
     describeWithMlDsa('with ML-DSA-44 support', () => {
+      it('should not fall back to v2 on a v3 server error and keep the cached keys', async () => {
+        let v3Status = 200;
+        const { keysSdk, fetchMock } = fetchSdk((url) =>
+          url.includes('/v3/')
+            ? new Response(JSON.stringify({ keys: keySet }), { status: v3Status })
+            : new Response(JSON.stringify({ keys: keySet.filter((key) => key.kty !== 'AKP') })),
+        );
+        await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
+        v3Status = 500;
+        await expect(validateAfterKeysTtl(tokens['ML-DSA-44'], keysSdk)).resolves.toBeDefined();
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+          'https://api.descope.com/v3/keys/project-id',
+          'https://api.descope.com/v3/keys/project-id',
+        ]);
+      });
+
       it('should validate an ML-DSA-44 token from a mixed key set', async () => {
         const { keysSdk } = sdkWithKeys(keySet);
         const info = await keysSdk.validateJwt(tokens['ML-DSA-44']);
