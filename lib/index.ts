@@ -43,7 +43,6 @@ const ML_DSA_44_PUBLIC_KEY_BYTES = 1312;
 
 type PublicKey = { key: CryptoKey | Uint8Array; alg: string };
 
-let mlDsaSupported = false;
 let mlDsaProbe: Promise<void> | undefined;
 const probeMlDsaSupport = () => {
   mlDsaProbe ??= importJWK({
@@ -51,18 +50,10 @@ const probeMlDsaSupport = () => {
     alg: ML_DSA_44,
     pub: base64url.encode(new Uint8Array(ML_DSA_44_PUBLIC_KEY_BYTES)),
   }).then(
-    () => {
-      mlDsaSupported = true;
-    },
+    () => {},
     () => {},
   );
   return mlDsaProbe;
-};
-
-const addProtocolVersionHeader = (requestConfig: RequestConfig) => {
-  if (!mlDsaSupported) return;
-  // eslint-disable-next-line no-param-reassign
-  requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
 };
 
 const importPublicKey = async (jwk: JWK): Promise<[string, PublicKey]> => {
@@ -97,6 +88,13 @@ const nodeSdk = ({
   fgaCacheUrl,
   ...config
 }: NodeSdkArgs) => {
+  let sendProtocolVersion = false;
+  const addProtocolVersionHeader = (requestConfig: RequestConfig) => {
+    if (!sendProtocolVersion) return;
+    // eslint-disable-next-line no-param-reassign
+    requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
+  };
+
   const nodeHeaders = {
     'x-descope-sdk-name': 'nodejs',
     'x-descope-sdk-node-version': globalThis.process?.versions?.node || '',
@@ -137,6 +135,12 @@ const nodeSdk = ({
   let keysAttemptedAt = 0; // last fetch attempt
   let keysFetch: Promise<void> | undefined;
 
+  const importAndTrackPublicKey = async (jwk: JWK) => {
+    const imported = await importPublicKey(jwk);
+    if (imported[1].alg === ML_DSA_44) sendProtocolVersion = true;
+    return imported;
+  };
+
   const fetchKeysFrom = async (apiVersion: string) => {
     const resp = await coreSdk.httpClient.get(`${apiVersion}/keys/${projectId}`);
     if (!resp.ok) throw Error(`failed to fetch public keys, status ${resp.status}`);
@@ -144,7 +148,9 @@ const nodeSdk = ({
     if (!Array.isArray(publicKeys) || !publicKeys.length)
       throw Error('failed to fetch public keys, invalid response');
     const identifiedKeys = publicKeys.filter((key) => key.kid);
-    const imports = await Promise.allSettled(identifiedKeys.map(importPublicKey));
+    const imports = await Promise.allSettled(
+      identifiedKeys.map((key) => importAndTrackPublicKey(key)),
+    );
     const importedKeys = imports.flatMap((result, index) => {
       if (result.status === 'fulfilled') return [result.value];
       const { kid, kty, alg } = identifiedKeys[index];
@@ -159,7 +165,7 @@ const nodeSdk = ({
   const fetchKeys = async () => {
     if (publicKey) {
       try {
-        return new Map([await importPublicKey(JSON.parse(publicKey))]);
+        return new Map([await importAndTrackPublicKey(JSON.parse(publicKey))]);
       } catch (e) {
         logger?.error('Failed to parse the provided public key', e);
         throw new Error(`Failed to parse public key. Error: ${e}`);

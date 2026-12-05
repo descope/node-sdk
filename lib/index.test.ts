@@ -1293,15 +1293,22 @@ describe('sdk', () => {
       return { keysSdk, httpGet };
     };
 
-    const fetchSdk = (respond: (url: string) => Response) => {
+    const fetchSdk = (
+      respond: (url: string) => Response,
+      extraConfig: Record<string, unknown> = {},
+    ) => {
       jest.resetModules();
       jest.dontMock('@descope/core-js-sdk');
       jest.dontMock('./management');
       jest.dontMock('./management/license');
       const createFreshSdk = require('.').default as typeof createSdk; // eslint-disable-line
       const fetchMock = jest.fn(async (url: string) => respond(url));
-      const keysSdk = createFreshSdk({ projectId: 'project-id', fetch: fetchMock as any });
-      return { keysSdk, fetchMock };
+      const keysSdk = createFreshSdk({
+        projectId: 'project-id',
+        fetch: fetchMock as any,
+        ...extraConfig,
+      });
+      return { keysSdk, fetchMock, createFreshSdk };
     };
 
     const protocolVersionHeaderOnNextRequest = async (
@@ -1465,6 +1472,23 @@ describe('sdk', () => {
         const [url] = fetchMock.mock.calls[0] as unknown as [string];
         expect(url).toBe('https://api.descope.com/v3/keys/project-id');
         expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
+      });
+
+      it('should not send the protocol version header from an instance pinned to a non-AKP key', async () => {
+        const { keysSdk, fetchMock, createFreshSdk } = fetchSdk(
+          () => new Response(JSON.stringify({ keys: keySet })),
+        );
+        await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
+        const pinnedFetchMock = jest.fn(async () => new Response('{}'));
+        const rs256Key = keySet.find((key) => key.alg === 'RS256');
+        const pinnedSdk = createFreshSdk({
+          projectId: 'project-id',
+          fetch: pinnedFetchMock as any,
+          publicKey: JSON.stringify(rs256Key),
+        });
+        await expect(pinnedSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
+        expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
+        expect(await protocolVersionHeaderOnNextRequest(pinnedSdk, pinnedFetchMock)).toBeNull();
       });
     });
   });
