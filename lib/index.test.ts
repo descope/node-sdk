@@ -1163,7 +1163,7 @@ describe('sdk', () => {
 
       const beforeRequest = getMgmtBeforeRequest(createHttpClient);
       const result = beforeRequest({ url: 'test' });
-      expect(result.headers['x-descope-license']).toBe('tier3');
+      expect(result.headers).toEqual({ 'x-descope-license': 'tier3' });
       expect(result.token).toBe('mk');
     });
 
@@ -1190,7 +1190,7 @@ describe('sdk', () => {
 
       const beforeRequest = getMgmtBeforeRequest(createHttpClient);
       const result = beforeRequest({ url: 'test' });
-      expect(result.headers?.['x-descope-license']).toBeUndefined();
+      expect(result.headers).toBeUndefined();
     });
 
     it('should log a warning when handshake rejects', async () => {
@@ -1211,7 +1211,7 @@ describe('sdk', () => {
 
       const beforeRequest = getMgmtBeforeRequest(createHttpClient);
       const result = beforeRequest({ url: 'test' });
-      expect(result.headers?.['x-descope-license']).toBeUndefined();
+      expect(result.headers).toBeUndefined();
     });
 
     it('should not throw when handshake rejects and logger is undefined', async () => {
@@ -1304,10 +1304,19 @@ describe('sdk', () => {
       return { keysSdk, fetchMock };
     };
 
-    const waitForMlDsaProbe = () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
+    const protocolVersionHeaderOnNextRequest = async (
+      keysSdk: ReturnType<typeof createSdk>,
+      fetchMock: jest.Mock,
+    ) => {
+      await keysSdk.httpClient.get('v1/probe-header');
+      const [, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
+      return new Headers(init.headers).get('x-descope-protocol-version');
+    };
+
+    const mlDsaImportAttempts = (importKeySpy: jest.SpyInstance) =>
+      importKeySpy.mock.calls.filter(([, , algorithm]) =>
+        String(algorithm?.name ?? algorithm).startsWith('ML-DSA'),
+      ).length;
 
     const rejectionOf = async (promise: Promise<unknown>) => {
       let error: Error | undefined;
@@ -1387,16 +1396,40 @@ describe('sdk', () => {
       const { keysSdk, fetchMock } = fetchSdk(
         () => new Response(JSON.stringify({ keys: [unsupportedMlDsaKey, ...classicalKeys] })),
       );
-      await waitForMlDsaProbe();
       await expect(keysSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
       await expect(keysSdk.validateJwt(tokens.ES256)).resolves.toBeDefined();
-      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      const [url] = fetchMock.mock.calls[0] as unknown as [string];
       expect(url).toBe('https://api.descope.com/v3/keys/project-id');
-      expect(new Headers(init.headers).has('x-descope-protocol-version')).toBe(false);
+      expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBeNull();
       const error = await rejectionOf(
         keysSdk.getKey({ kid: unsupportedMlDsaKey.kid, alg: 'ML-DSA-44' }),
       );
       expect(error?.message).toBe('failed to fetch matching key');
+    });
+
+    it('should not probe ML-DSA support or send the protocol version header when the key set has no AKP key', async () => {
+      const importKeySpy = jest.spyOn(crypto.subtle, 'importKey');
+      const classicalKeys = keySet.filter((key) => key.kty !== 'AKP');
+      const { keysSdk, fetchMock } = fetchSdk(
+        () => new Response(JSON.stringify({ keys: classicalKeys })),
+      );
+      await expect(keysSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
+      expect(mlDsaImportAttempts(importKeySpy)).toBe(0);
+      expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBeNull();
+    });
+
+    it('should skip oct keys and reject an HS256 token on their kid', async () => {
+      const octKey: JWK = {
+        kty: 'oct',
+        alg: 'HS256',
+        kid: 'oct-key',
+        k: base64url.encode(new Uint8Array(32).fill(7)),
+      };
+      const { keysSdk } = sdkWithKeys([octKey, ...keySet]);
+      const token = await signToken('HS256', 'oct-key', base64url.decode(octKey.k));
+      const error = await rejectionOf(keysSdk.validateJwt(token));
+      expect(error?.message).toBe('failed to fetch matching key');
+      await expect(keysSdk.validateJwt(tokens.RS256)).resolves.toBeDefined();
     });
 
     describeWithMlDsa('with ML-DSA-44 support', () => {
@@ -1428,11 +1461,10 @@ describe('sdk', () => {
         const { keysSdk, fetchMock } = fetchSdk(
           () => new Response(JSON.stringify({ keys: keySet })),
         );
-        await waitForMlDsaProbe();
         await expect(keysSdk.validateJwt(tokens['ML-DSA-44'])).resolves.toBeDefined();
-        const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+        const [url] = fetchMock.mock.calls[0] as unknown as [string];
         expect(url).toBe('https://api.descope.com/v3/keys/project-id');
-        expect(new Headers(init.headers).get('x-descope-protocol-version')).toBe('2');
+        expect(await protocolVersionHeaderOnNextRequest(keysSdk, fetchMock)).toBe('2');
       });
     });
   });

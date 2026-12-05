@@ -56,10 +56,21 @@ const probeMlDsaSupport = () => {
     },
     () => {},
   );
+  return mlDsaProbe;
+};
+
+const addProtocolVersionHeader = (requestConfig: RequestConfig) => {
+  if (!mlDsaSupported) return;
+  // eslint-disable-next-line no-param-reassign
+  requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
 };
 
 const importPublicKey = async (jwk: JWK): Promise<[string, PublicKey]> => {
-  if (jwk.kty === 'AKP' && jwk.alg !== ML_DSA_44) throw Error(`unsupported key alg ${jwk.alg}`);
+  if (jwk.kty === 'oct') throw Error('unsupported key type oct');
+  if (jwk.kty === 'AKP') {
+    if (jwk.alg !== ML_DSA_44) throw Error(`unsupported key alg ${jwk.alg}`);
+    await probeMlDsaSupport();
+  }
   return [jwk.kid, { key: await importJWK(jwk), alg: jwk.alg }];
 };
 
@@ -86,7 +97,6 @@ const nodeSdk = ({
   fgaCacheUrl,
   ...config
 }: NodeSdkArgs) => {
-  probeMlDsaSupport();
   const nodeHeaders = {
     'x-descope-sdk-name': 'nodejs',
     'x-descope-sdk-node-version': globalThis.process?.versions?.node || '',
@@ -111,10 +121,7 @@ const nodeSdk = ({
               ? authManagementKey
               : `${requestConfig.token}:${authManagementKey}`;
           }
-          if (mlDsaSupported) {
-            // eslint-disable-next-line no-param-reassign
-            requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
-          }
+          addProtocolVersionHeader(requestConfig);
 
           return requestConfig;
         },
@@ -136,12 +143,14 @@ const nodeSdk = ({
     const publicKeys: JWK[] = (await resp.json())?.keys;
     if (!Array.isArray(publicKeys) || !publicKeys.length)
       throw Error('failed to fetch public keys, invalid response');
-    const imports = await Promise.allSettled(
-      publicKeys.filter((key) => key.kid).map(importPublicKey),
-    );
-    const importedKeys = imports.flatMap((result) =>
-      result.status === 'fulfilled' ? [result.value] : [],
-    );
+    const identifiedKeys = publicKeys.filter((key) => key.kid);
+    const imports = await Promise.allSettled(identifiedKeys.map(importPublicKey));
+    const importedKeys = imports.flatMap((result, index) => {
+      if (result.status === 'fulfilled') return [result.value];
+      const { kid, kty, alg } = identifiedKeys[index];
+      logger?.debug('Skipping public key that failed to import', { kid, kty, alg });
+      return [];
+    });
     if (!importedKeys.length) throw Error('failed to import any public key');
     return new Map(importedKeys);
   };
@@ -159,7 +168,10 @@ const nodeSdk = ({
 
     try {
       return await fetchKeysFrom('v3');
-    } catch {
+    } catch (e) {
+      logger?.debug('Failed to fetch v3 public keys, falling back to v2', {
+        error: e instanceof Error ? e.message : String(e),
+      });
       return fetchKeysFrom('v2');
     }
   };
@@ -196,10 +208,7 @@ const nodeSdk = ({
         (requestConfig: RequestConfig) => {
           // eslint-disable-next-line no-param-reassign
           requestConfig.token = managementKey;
-          if (mlDsaSupported) {
-            // eslint-disable-next-line no-param-reassign
-            requestConfig.headers = { ...requestConfig.headers, 'x-descope-protocol-version': '2' };
-          }
+          addProtocolVersionHeader(requestConfig);
           if (rateLimitTier) {
             // eslint-disable-next-line no-param-reassign
             requestConfig.headers = {
