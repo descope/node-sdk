@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.0.0](https://github.com/descope/node-sdk/compare/v2.22.0...v3.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* verify ML-DSA-44 session tokens and move to jose v6 ([#847](https://github.com/descope/node-sdk/issues/847))
+
+### Features
+
+* **mgmt:** token hook settings on inbound applications ([#846](https://github.com/descope/node-sdk/issues/846)) ([ac39216](https://github.com/descope/node-sdk/commit/ac39216c38d6021697fccd40ce032976623014ce))
+* **sso:** accepted audiences on tenant SAML SSO settings ([#840](https://github.com/descope/node-sdk/issues/840)) ([bd37ad1](https://github.com/descope/node-sdk/commit/bd37ad1d4da9e5cc6263e2d74166b2976831001b))
+* **sso:** default FGA relations per SSO configuration ([#843](https://github.com/descope/node-sdk/issues/843)) ([702303b](https://github.com/descope/node-sdk/commit/702303b44afda8420b79799d5a332dbc0e47dcdf))
+* **sso:** SAML single logout settings for tenant SSO ([#839](https://github.com/descope/node-sdk/issues/839)) ([9487e65](https://github.com/descope/node-sdk/commit/9487e65ca09f7d1334665c216186ed6a28daf316))
+* verify ML-DSA-44 session tokens and move to jose v6 ([#847](https://github.com/descope/node-sdk/issues/847)) ([75140b6](https://github.com/descope/node-sdk/commit/75140b6909bc570c142b3a89578142e3c184fd02))
+
+
+### Bug Fixes
+
+* accept only session tokens in validateSession ([#844](https://github.com/descope/node-sdk/issues/844)) ([3bb8c45](https://github.com/descope/node-sdk/commit/3bb8c45e85f221535e15d0663146108b4827cc07))
+* tie protocol version header to cached key set and fall back to v2 keys on non-key-set v3 response ([#848](https://github.com/descope/node-sdk/issues/848)) ([82813f1](https://github.com/descope/node-sdk/commit/82813f1f5e2a55ee83489678ea9a34908f951303))
+
 ## [2.22.0](https://github.com/descope/node-sdk/compare/v2.21.1...v2.22.0) (2026-11-11)
 
 
