@@ -1153,6 +1153,22 @@ const importReq = {
 await descopeClient.management.project.importSnapshot(files);
 ```
 
+You can rotate the project signing key, create additional signing keys, list them and revoke them:
+
+```typescript
+// Rotate the primary signing key (algorithm defaults to RS256, or use RS384)
+const rotateRes = await descopeClient.management.project.rotateSignKey('RS384', true);
+
+// Create an additional signing key: RS384, ES384, ES256 or ML-DSA-44
+const createRes = await descopeClient.management.project.createAdditionalSignKey('ES384');
+
+// List the unrevoked signing keys, newest first
+const keysRes = await descopeClient.management.project.listSignKeys();
+
+// Revoke a signing key
+await descopeClient.management.project.revokeSignKey(createRes.data.keyId);
+```
+
 ### Manage Access Keys
 
 You can create, update, delete or load access keys, as well as search according to filters:

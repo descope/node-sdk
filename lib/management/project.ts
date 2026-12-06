@@ -6,12 +6,18 @@ import {
   ImportSnapshotRequest,
   Project,
   ProjectEnvironment,
+  SignKey,
+  SignKeyAlgorithm,
   ValidateSnapshotRequest,
   ValidateSnapshotResponse,
 } from './types';
 
 type ListProjectsResponse = {
   projects: Project[];
+};
+
+type ListSignKeysResponse = {
+  keys: SignKey[];
 };
 
 const withProject = (httpClient: HttpClient) => ({
@@ -63,6 +69,47 @@ const withProject = (httpClient: HttpClient) => ({
         environment,
         tags,
       }),
+    ),
+
+  /**
+   * Rotate the project's primary signing key.
+   * @param algorithm The algorithm of the new key, RS256 (default) or RS384
+   * @param revokeExisting Revoke the previous key immediately instead of letting it expire
+   * @returns The new key (keyId, algorithm and createdTime)
+   */
+  rotateSignKey: (
+    algorithm?: 'RS256' | 'RS384',
+    revokeExisting?: boolean,
+  ): Promise<SdkResponse<SignKey>> =>
+    transformResponse(
+      httpClient.post(apiPaths.project.rotateSignKey, { algorithm, revokeExisting }),
+    ),
+
+  /**
+   * Create an additional signing key for the project.
+   * @param algorithm The algorithm of the new key
+   * @returns The new key (keyId, algorithm and createdTime)
+   */
+  createAdditionalSignKey: (
+    algorithm: Exclude<SignKeyAlgorithm, 'RS256'>,
+  ): Promise<SdkResponse<SignKey>> =>
+    transformResponse(httpClient.post(apiPaths.project.createAdditionalSignKey, { algorithm })),
+
+  /**
+   * Revoke a project signing key.
+   * @param keyId The ID of the key to revoke
+   */
+  revokeSignKey: (keyId: string): Promise<SdkResponse<never>> =>
+    transformResponse(httpClient.post(apiPaths.project.revokeSignKey, { keyId })),
+
+  /**
+   * List the project's unrevoked signing keys, newest first.
+   * @returns The list of signing keys
+   */
+  listSignKeys: (): Promise<SdkResponse<SignKey[]>> =>
+    transformResponse<ListSignKeysResponse, SignKey[]>(
+      httpClient.get(apiPaths.project.listSignKeys, {}),
+      (data) => data.keys,
     ),
 
   /**

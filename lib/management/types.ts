@@ -1337,6 +1337,18 @@ export type CloneProjectResponse = {
   tags?: string[];
 };
 
+export type SignKeyAlgorithm = 'RS256' | 'RS384' | 'ES384' | 'ES256' | 'ML-DSA-44';
+
+export type SignKey = {
+  keyId: string;
+  algorithm: string;
+  createdTime: number;
+  signing?: boolean;
+  pqSigning?: boolean;
+  purpose?: boolean;
+  revocable?: boolean;
+};
+
 export type Project = {
   id: string;
   name: string;
