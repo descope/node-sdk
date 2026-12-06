@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/descope/node-sdk/compare/v3.0.0...v3.1.0) (2026-12-06)
+
+
+### Features
+
+* signing key management: rotate, create additional, revoke, list ([#849](https://github.com/descope/node-sdk/issues/849)) ([eeedc88](https://github.com/descope/node-sdk/commit/eeedc88b1cd046b8263d26c95b1b8be40490f643))
+
 ## [3.0.0](https://github.com/descope/node-sdk/compare/v2.22.0...v3.0.0) (2026-12-05)
 
 
