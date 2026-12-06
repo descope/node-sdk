@@ -74,7 +74,7 @@ const withProject = (httpClient: HttpClient) => ({
   /**
    * Rotate the project's primary signing key.
    * @param algorithm The algorithm of the new key, RS256 (default) or RS384
-   * @param revokeExisting Revoke the previous key immediately instead of letting it expire
+   * @param revokeExisting Also revoke the key that signed session tokens until now; every token it signed stops verifying (incident response). Refused when the algorithm changes
    * @returns The new key (keyId, algorithm and createdTime)
    */
   rotateSignKey: (
