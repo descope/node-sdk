@@ -6,6 +6,7 @@ import {
   ExportSnapshotResponse,
   ImportSnapshotRequest,
   Project,
+  SignKey,
   ValidateSnapshotRequest,
   ValidateSnapshotResponse,
 } from './types';
@@ -354,6 +355,64 @@ describe('Management Project', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+  });
+
+  describe('signing keys', () => {
+    const mockSignKey: SignKey = { keyId: 'k1', algorithm: 'ES384', createdTime: 1700000000 };
+    const okResponse = (body: any) => ({
+      ok: true,
+      json: () => body,
+      clone: () => ({ json: () => Promise.resolve(body) }),
+      status: 200,
+    });
+
+    it('rotateSignKey should send the correct request and return the new key', async () => {
+      const httpResponse = okResponse(mockSignKey);
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp = await management.project.rotateSignKey('RS384', true);
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.project.rotateSignKey, {
+        algorithm: 'RS384',
+        revokeExisting: true,
+      });
+      expect(resp).toEqual({ code: 200, data: mockSignKey, ok: true, response: httpResponse });
+    });
+
+    it('createAdditionalSignKey should send the correct request and return the new key', async () => {
+      const httpResponse = okResponse(mockSignKey);
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp = await management.project.createAdditionalSignKey('ES384');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.project.createAdditionalSignKey, {
+        algorithm: 'ES384',
+      });
+      expect(resp).toEqual({ code: 200, data: mockSignKey, ok: true, response: httpResponse });
+    });
+
+    it('revokeSignKey should send the correct request', async () => {
+      const httpResponse = okResponse({});
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp = await management.project.revokeSignKey('k1');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.project.revokeSignKey, {
+        keyId: 'k1',
+      });
+      expect(resp.ok).toBe(true);
+    });
+
+    it('listSignKeys should send the correct request and return the keys', async () => {
+      const keys: SignKey[] = [{ ...mockSignKey, signing: true, purpose: true }];
+      const httpResponse = okResponse({ keys });
+      mockHttpClient.get.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<SignKey[]> = await management.project.listSignKeys();
+
+      expect(mockHttpClient.get).toHaveBeenCalledWith(apiPaths.project.listSignKeys, {});
+      expect(resp).toEqual({ code: 200, data: keys, ok: true, response: httpResponse });
     });
   });
 });

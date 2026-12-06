@@ -72,6 +72,10 @@ export default {
     exportSnapshot: '/v1/mgmt/project/snapshot/export',
     importSnapshot: '/v1/mgmt/project/snapshot/import',
     validateSnapshot: '/v1/mgmt/project/snapshot/validate',
+    rotateSignKey: '/v1/mgmt/project/signkey/rotate',
+    createAdditionalSignKey: '/v1/mgmt/project/signkey/additional/create',
+    revokeSignKey: '/v1/mgmt/project/signkey/revoke',
+    listSignKeys: '/v1/mgmt/project/signkey/all',
     delete: '/v1/mgmt/project/delete',
   },
   accessKey: {
