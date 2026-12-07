@@ -464,7 +464,7 @@ const withUser = (httpClient: HttpClient) => {
       body.roleNames = options.roles;
     }
     if (options.userTenants !== undefined) {
-      body.userTenants = options.userTenants;
+      body.userTenantsList = { items: options.userTenants };
     }
     if (options.customAttributes !== undefined) {
       body.customAttributes = options.customAttributes;
@@ -491,7 +491,7 @@ const withUser = (httpClient: HttpClient) => {
       body.additionalIdentifiers = options.additionalIdentifiers;
     }
     if (options.familyAssociations !== undefined) {
-      body.familyAssociations = options.familyAssociations;
+      body.familyAssociationsList = { items: options.familyAssociations };
     }
 
     return body;
