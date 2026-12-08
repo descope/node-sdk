@@ -1238,7 +1238,7 @@ await descopeClient.management.accessKey.update('key-id', 'new-key-name', 'new-d
 // Update can change the key's resource. Leaving the resource out keeps it as it is,
 // { scopes } replaces the scopes of the key's current resource,
 // { id, scopes } binds the key to another resource (or a key without roles to a resource),
-// and {} removes the resource, turning the key back into a regular key.
+// and { remove: true } removes the resource, turning the key back into a regular key.
 await descopeClient.management.accessKey.update(
   'key-id',
   'key-name',
@@ -1249,6 +1249,19 @@ await descopeClient.management.accessKey.update(
   undefined, // permittedIps
   undefined, // customAttributes
   { id: 'other-resource-id', scopes: ['read'] }, // resource
+);
+
+// Remove the key's resource explicitly. An empty resource or an empty scopes list never removes it.
+await descopeClient.management.accessKey.update(
+  'key-id',
+  'key-name',
+  undefined, // description
+  undefined, // roles
+  undefined, // tenants
+  undefined, // customClaims
+  undefined, // permittedIps
+  undefined, // customAttributes
+  { remove: true }, // resource
 );
 
 // Access keys can be deactivated to prevent usage. This can be undone using "activate".

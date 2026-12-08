@@ -297,7 +297,7 @@ describe('Management Access Keys', () => {
       expect(resp.data?.resource).toEqual({ id: 'res2', scopes: ['write'] });
     });
 
-    it('should send an empty resource when removing the resource', async () => {
+    it('should send removeResource and no resource when removing the resource', async () => {
       mockHttpClient.post.mockResolvedValue({
         ok: true,
         json: () => mockMgmtAccessKeyResponse,
@@ -314,12 +314,67 @@ describe('Management Access Keys', () => {
         undefined,
         undefined,
         undefined,
-        {},
+        { remove: true },
       );
 
       const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
-      expect(body).toHaveProperty('resource');
-      expect(body.resource).toEqual({});
+      expect(body.removeResource).toBe(true);
+      expect(body).not.toHaveProperty('resource');
+    });
+
+    it('should send an explicitly empty scopes list as [] and not as a removal', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { scopes: [] },
+      );
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body.resource).toEqual({ scopes: [] });
+      expect(body).not.toHaveProperty('removeResource');
+    });
+
+    it('should reject remove combined with resource fields without sending a request', async () => {
+      await expect(
+        management.accessKey.update(
+          'id',
+          'name',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { remove: true, scopes: [] },
+        ),
+      ).rejects.toThrow('resource.remove cannot be combined');
+      await expect(
+        management.accessKey.update(
+          'id',
+          'name',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { remove: true, id: 'res2' },
+        ),
+      ).rejects.toThrow('resource.remove cannot be combined');
+      expect(mockHttpClient.post).not.toHaveBeenCalled();
     });
 
     it('should not send a resource when it is left out', async () => {
@@ -334,6 +389,7 @@ describe('Management Access Keys', () => {
 
       const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
       expect(body).not.toHaveProperty('resource');
+      expect(body).not.toHaveProperty('removeResource');
     });
   });
 

@@ -106,8 +106,8 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
    * @param resource Optional. Leave it out to keep the key's resource and scopes as they are.
    * `{ id, scopes }` binds the key to that resource (also for a key without one, which must then have no roles),
-   * `{ scopes }` replaces the scopes of the key's current resource, and `{}` removes the resource,
-   * turning the key back into a regular key.
+   * `{ scopes }` replaces the scopes of the key's current resource, and `{ remove: true }` removes the resource,
+   * turning the key back into a regular key. `remove` cannot be combined with `id` or `scopes`.
    * @returns The updated access key
    */
   update: (
@@ -120,8 +120,14 @@ const withAccessKey = (httpClient: HttpClient) => ({
     permittedIps?: string[],
     customAttributes?: Record<string, any>,
     resource?: UpdateAccessKeyResource,
-  ): Promise<SdkResponse<AccessKey>> =>
-    transformResponse<SingleKeyResponse, AccessKey>(
+  ): Promise<SdkResponse<AccessKey>> => {
+    const { remove, ...resourceFields } = resource ?? {};
+    if (remove && (resourceFields.id !== undefined || resourceFields.scopes !== undefined)) {
+      return Promise.reject(
+        new Error('update: resource.remove cannot be combined with resource.id or resource.scopes'),
+      );
+    }
+    return transformResponse<SingleKeyResponse, AccessKey>(
       httpClient.post(apiPaths.accessKey.update, {
         id,
         name,
@@ -131,10 +137,12 @@ const withAccessKey = (httpClient: HttpClient) => ({
         customClaims,
         permittedIps,
         customAttributes,
-        resource,
+        resource: resource && !remove ? resourceFields : undefined,
+        removeResource: remove ? true : undefined,
       }),
       (data) => data.key,
-    ),
+    );
+  },
   /**
    * Deactivate an access key. Deactivated access keys cannot be used until they are
    * activated again.
