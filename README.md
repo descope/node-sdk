@@ -1209,7 +1209,7 @@ await descopeClient.management.accessKey.create(
 // An access key can be bound to one resource and a selection of the resource's permission scopes.
 // Every exchange puts the permissions the selected scopes resolve to in the token, with aud set to
 // the resource's URIs. For a key with a userId they are capped by the user's current permissions.
-// A key with a resource has no roles, and its resource ID cannot be changed after creation.
+// A key with a resource has no roles.
 await descopeClient.management.accessKey.create(
   'key-name',
   0, // expiration time
@@ -1235,7 +1235,10 @@ accessKeysRes.data.forEach((accessKey) => {
 // Update will override all fields as is. Use carefully.
 await descopeClient.management.accessKey.update('key-id', 'new-key-name', 'new-description');
 
-// For a resource-bound key, update can replace its selected permission scopes.
+// Update can change the key's resource. Leaving the resource out keeps it as it is,
+// { scopes } replaces the scopes of the key's current resource,
+// { id, scopes } binds the key to another resource (or a key without roles to a resource),
+// and {} removes the resource, turning the key back into a regular key.
 await descopeClient.management.accessKey.update(
   'key-id',
   'key-name',
@@ -1245,7 +1248,7 @@ await descopeClient.management.accessKey.update(
   undefined, // customClaims
   undefined, // permittedIps
   undefined, // customAttributes
-  { scopes: ['read'] }, // resource
+  { id: 'other-resource-id', scopes: ['read'] }, // resource
 );
 
 // Access keys can be deactivated to prevent usage. This can be undone using "activate".

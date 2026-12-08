@@ -30,7 +30,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
    * @param resource Optional resource to bind the key to, with the names of the resource's permission scopes
    * the key may use. Every exchange puts the permissions these scopes resolve to in the token, with aud set
-   * to the resource's URIs. A key with a resource has no roles, and its resource ID cannot be changed later.
+   * to the resource's URIs. A key with a resource has no roles. The resource can be changed or removed with update.
    * @returns A newly created key and its cleartext. Make sure to save the cleartext securely.
    */
   create: (
@@ -104,8 +104,10 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param customClaims Optional map of claims and their values that will be present in the JWT.
    * @param permittedIps Optional list of IP addresses or CIDR ranges that are allowed to use this access key.
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
-   * @param resource Optional, for a key bound to a resource: replaces the selected permission scopes.
-   * The resource ID cannot be changed; send it unchanged or leave it out.
+   * @param resource Optional. Leave it out to keep the key's resource and scopes as they are.
+   * `{ id, scopes }` binds the key to that resource (also for a key without one, which must then have no roles),
+   * `{ scopes }` replaces the scopes of the key's current resource, and `{}` removes the resource,
+   * turning the key back into a regular key.
    * @returns The updated access key
    */
   update: (

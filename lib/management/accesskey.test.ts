@@ -266,6 +266,75 @@ describe('Management Access Keys', () => {
 
       expect(resp.data?.resource).toEqual({ id: 'res1', scopes: ['read'] });
     });
+
+    it('should send a new resource ID when changing the resource', async () => {
+      const mockResponse = {
+        key: { ...mockAccessKeyResponse, resource: { id: 'res2', scopes: ['write'] } },
+      };
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockResponse,
+        clone: () => ({ json: () => Promise.resolve(mockResponse) }),
+        status: 200,
+      });
+
+      const resp: SdkResponse<AccessKey> = await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { id: 'res2', scopes: ['write'] },
+      );
+
+      expect(mockHttpClient.post.mock.calls[0][1].resource).toEqual({
+        id: 'res2',
+        scopes: ['write'],
+      });
+      expect(resp.data?.resource).toEqual({ id: 'res2', scopes: ['write'] });
+    });
+
+    it('should send an empty resource when removing the resource', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {},
+      );
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body).toHaveProperty('resource');
+      expect(body.resource).toEqual({});
+    });
+
+    it('should not send a resource when it is left out', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update('id', 'name');
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body).not.toHaveProperty('resource');
+    });
   });
 
   describe('deactivate', () => {

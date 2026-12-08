@@ -195,18 +195,25 @@ export type AccessKey = {
  * bound user's current permissions for a key with a userId), with aud set to the resource's URIs.
  */
 export type AccessKeyResource = {
-  /** The resource ID. Cannot be changed after the key is created. */
+  /** The resource ID. */
   id: string;
   /** Names of the resource's permission scopes the key may use. */
   scopes: string[];
 };
 
-/** Updates the permission scopes of a resource-bound access key. The resource ID cannot be changed. */
+/**
+ * Changes the resource an access key is bound to on update:
+ * - `{ id, scopes }` binds the key to that resource with those scopes. This also works on a key that is
+ *   not bound to a resource yet, which must then have no roles.
+ * - `{ scopes }` keeps the key's current resource and replaces its scopes. This fails for a key that is
+ *   not bound to a resource.
+ * - `{}` removes the resource, turning the key back into a regular key that can have roles.
+ */
 export type UpdateAccessKeyResource = {
-  /** Optional. When sent, must be the key's current resource ID. */
+  /** The resource to bind the key to. Leave it out to keep the key's current resource. */
   id?: string;
   /** Replaces the key's selected permission scopes. */
-  scopes: string[];
+  scopes?: string[];
 };
 
 /** Access Key extended details including created key cleartext */
