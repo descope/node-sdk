@@ -479,6 +479,16 @@ const authInfo = await descopeClient.exchangeAccessKey('access_key', undefined, 
 });
 ```
 
+For an access key bound to a resource, you can pass one of the resource's URIs, which must match exactly:
+
+```typescript
+const authInfo = await descopeClient.exchangeAccessKey(
+  'access_key',
+  { resource: 'https://api.example.com' },
+  { audience: 'https://api.example.com' },
+);
+```
+
 Choose the right session validation and refresh combination that suits your needs.
 Refreshed sessions return the same response as is returned when users first sign up / log in,
 containing the session and refresh tokens, as well as all of the JWT claims.
@@ -1196,6 +1206,23 @@ await descopeClient.management.accessKey.create(
   { attributeName: 'attributeValue' }, // customAttributes
 );
 
+// An access key can be bound to one resource and a selection of the resource's permission scopes.
+// Every exchange puts the permissions the selected scopes resolve to in the token, with aud set to
+// the resource's URIs. For a key with a userId they are capped by the user's current permissions.
+// A key with a resource has no roles, and its resource ID cannot be changed after creation.
+await descopeClient.management.accessKey.create(
+  'key-name',
+  0, // expiration time
+  undefined, // roles
+  undefined, // tenants
+  'user-id', // userId
+  undefined, // customClaims
+  undefined, // description
+  undefined, // permittedIps
+  undefined, // customAttributes
+  { id: 'resource-id', scopes: ['read', 'write'] }, // resource
+);
+
 // Load specific user
 const accessKeyRes = await descopeClient.management.accessKey.load('key-id');
 
@@ -1207,6 +1234,19 @@ accessKeysRes.data.forEach((accessKey) => {
 
 // Update will override all fields as is. Use carefully.
 await descopeClient.management.accessKey.update('key-id', 'new-key-name', 'new-description');
+
+// For a resource-bound key, update can replace its selected permission scopes.
+await descopeClient.management.accessKey.update(
+  'key-id',
+  'key-name',
+  undefined, // description
+  undefined, // roles
+  undefined, // tenants
+  undefined, // customClaims
+  undefined, // permittedIps
+  undefined, // customAttributes
+  { scopes: ['read'] }, // resource
+);
 
 // Access keys can be deactivated to prevent usage. This can be undone using "activate".
 await descopeClient.management.accessKey.deactivate('key-id');

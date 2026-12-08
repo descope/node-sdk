@@ -1,5 +1,4 @@
 import createSdk, {
-  AccessKeyLoginOptions,
   ExchangeAccessKeyResponse,
   SdkResponse,
   JWTResponse as CoreJWTResponse,
@@ -26,6 +25,7 @@ import {
 import withManagement from './management';
 import withLicense from './management/license';
 import {
+  AccessKeyLoginOptions,
   AuthenticationInfo,
   DPoPRequest,
   IDPResponse,
@@ -454,7 +454,8 @@ const nodeSdk = ({
     /**
      * Exchange API key (access key) for a session key
      * @param accessKey access key to exchange for a session JWT
-     * @param loginOptions Optional advanced controls over login parameters
+     * @param loginOptions Optional advanced controls over login parameters. For a key bound to a
+     * resource, `resource` may name one of the resource's URIs, which must match exactly.
      * @param options optional verification options for the returned session (e.g., { audience })
      * @returns AuthenticationInfo with session JWT data
      */
@@ -659,7 +660,7 @@ export type {
   SdkResponse,
 } from '@descope/core-js-sdk';
 export type { AuthenticationInfo, IDPResponse, RefreshAuthenticationInfo };
-export type { DPoPRequest, VerifyOptions } from './types';
+export type { AccessKeyLoginOptions, DPoPRequest, VerifyOptions } from './types';
 export * from './management/types';
 export type { PatchUserOptions } from './management/user';
 export type { PatchTenantOptions } from './management/tenant';

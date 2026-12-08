@@ -752,6 +752,19 @@ describe('sdk', () => {
       expect(spyExchange).toHaveBeenCalledWith('key', loginOptions);
     });
 
+    it('should pass the resource login option to the exchange', async () => {
+      const spyExchange = jest.spyOn(sdk.accessKey, 'exchange').mockResolvedValueOnce({
+        ok: true,
+        data: { sessionJwt: validToken },
+      } as SdkResponse<ExchangeAccessKeyResponse>);
+      const loginOptions = { selectedTenant: 't1', resource: 'https://api.example.com' };
+      await expect(sdk.exchangeAccessKey('key', loginOptions)).resolves.toHaveProperty(
+        'jwt',
+        validToken,
+      );
+      expect(spyExchange).toHaveBeenCalledWith('key', loginOptions);
+    });
+
     it('should enforce audience on exchangeAccessKey when provided (match)', async () => {
       const spyExchange = jest.spyOn(sdk.accessKey, 'exchange').mockResolvedValueOnce({
         ok: true,

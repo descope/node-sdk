@@ -1,6 +1,12 @@
 import { SdkResponse, transformResponse, HttpClient } from '@descope/core-js-sdk';
 import apiPaths from './paths';
-import { AccessKey, AssociatedTenant, CreatedAccessKeyResponse } from './types';
+import {
+  AccessKey,
+  AccessKeyResource,
+  AssociatedTenant,
+  CreatedAccessKeyResponse,
+  UpdateAccessKeyResource,
+} from './types';
 
 type SingleKeyResponse = {
   key: AccessKey;
@@ -22,6 +28,9 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param description Optional free text description
    * @param permittedIps Optional list of IP addresses or CIDR ranges that are allowed to use this access key.
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
+   * @param resource Optional resource to bind the key to, with the names of the resource's permission scopes
+   * the key may use. Every exchange puts the permissions these scopes resolve to in the token, with aud set
+   * to the resource's URIs. A key with a resource has no roles, and its resource ID cannot be changed later.
    * @returns A newly created key and its cleartext. Make sure to save the cleartext securely.
    */
   create: (
@@ -34,6 +43,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
     description?: string,
     permittedIps?: string[],
     customAttributes?: Record<string, any>,
+    resource?: AccessKeyResource,
   ): Promise<SdkResponse<CreatedAccessKeyResponse>> =>
     transformResponse(
       httpClient.post(apiPaths.accessKey.create, {
@@ -46,6 +56,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
         description,
         permittedIps,
         customAttributes,
+        resource,
       }),
     ),
   /**
@@ -93,6 +104,8 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param customClaims Optional map of claims and their values that will be present in the JWT.
    * @param permittedIps Optional list of IP addresses or CIDR ranges that are allowed to use this access key.
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
+   * @param resource Optional, for a key bound to a resource: replaces the selected permission scopes.
+   * The resource ID cannot be changed; send it unchanged or leave it out.
    * @returns The updated access key
    */
   update: (
@@ -104,6 +117,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
     customClaims?: Record<string, any>,
     permittedIps?: string[],
     customAttributes?: Record<string, any>,
+    resource?: UpdateAccessKeyResource,
   ): Promise<SdkResponse<AccessKey>> =>
     transformResponse<SingleKeyResponse, AccessKey>(
       httpClient.post(apiPaths.accessKey.update, {
@@ -115,6 +129,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
         customClaims,
         permittedIps,
         customAttributes,
+        resource,
       }),
       (data) => data.key,
     ),

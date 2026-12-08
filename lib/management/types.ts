@@ -185,6 +185,28 @@ export type AccessKey = {
   boundUserId?: string;
   description?: string;
   permittedIps?: string[];
+  /** The resource the key is bound to. Absent for a key that is not bound to a resource. */
+  resource?: AccessKeyResource;
+};
+
+/**
+ * Binds an access key to one resource and a selection of the resource's permission scopes.
+ * Every exchange puts the permissions the selected scopes resolve to in the token (capped by the
+ * bound user's current permissions for a key with a userId), with aud set to the resource's URIs.
+ */
+export type AccessKeyResource = {
+  /** The resource ID. Cannot be changed after the key is created. */
+  id: string;
+  /** Names of the resource's permission scopes the key may use. */
+  scopes: string[];
+};
+
+/** Updates the permission scopes of a resource-bound access key. The resource ID cannot be changed. */
+export type UpdateAccessKeyResource = {
+  /** Optional. When sent, must be the key's current resource ID. */
+  id?: string;
+  /** Replaces the key's selected permission scopes. */
+  scopes: string[];
 };
 
 /** Access Key extended details including created key cleartext */

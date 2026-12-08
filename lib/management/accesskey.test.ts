@@ -73,6 +73,53 @@ describe('Management Access Keys', () => {
         response: httpResponse,
       });
     });
+
+    it('should send the resource when creating a resource-bound key', async () => {
+      const mockMgmtCreatedAccessKeyResponse = {
+        cleartext: 'abc',
+        key: {
+          ...mockAccessKeyResponse,
+          resource: { id: 'res1', scopes: ['read', 'write'] },
+        },
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => mockMgmtCreatedAccessKeyResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockMgmtCreatedAccessKeyResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<CreatedAccessKeyResponse> = await management.accessKey.create(
+        'foo',
+        0,
+        undefined,
+        [{ tenantId: 't1', roleNames: [] }],
+        'uid',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { id: 'res1', scopes: ['read', 'write'] },
+      );
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.create, {
+        name: 'foo',
+        expireTime: 0,
+        roleNames: undefined,
+        keyTenants: [{ tenantId: 't1', roleNames: [] }],
+        userId: 'uid',
+        customClaims: undefined,
+        description: undefined,
+        permittedIps: undefined,
+        customAttributes: undefined,
+        resource: { id: 'res1', scopes: ['read', 'write'] },
+      });
+
+      expect(resp.data?.key.resource).toEqual({ id: 'res1', scopes: ['read', 'write'] });
+    });
   });
 
   describe('load', () => {
@@ -177,6 +224,47 @@ describe('Management Access Keys', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+
+    it('should send the resource scopes when updating a resource-bound key', async () => {
+      const mockResponse = {
+        key: { ...mockAccessKeyResponse, resource: { id: 'res1', scopes: ['read'] } },
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => mockResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<AccessKey> = await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { scopes: ['read'] },
+      );
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.update, {
+        id: 'id',
+        name: 'name',
+        description: undefined,
+        roleNames: undefined,
+        keyTenants: undefined,
+        customClaims: undefined,
+        permittedIps: undefined,
+        customAttributes: undefined,
+        resource: { scopes: ['read'] },
+      });
+
+      expect(resp.data?.resource).toEqual({ id: 'res1', scopes: ['read'] });
     });
   });
 
