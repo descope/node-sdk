@@ -1164,7 +1164,7 @@ describe('sdk', () => {
       expect(result.token).toBe('mk');
     });
 
-    it('should inject x-descope-fga-license header only on FGA requests', async () => {
+    it('should inject x-descope-fga-license header only on FGA and authz requests', async () => {
       const licenseGet = jest.fn().mockResolvedValue({
         ok: true,
         data: { rateLimitTier: 'tier3', fgaLicenseType: 'fga-pro' },
@@ -1177,6 +1177,10 @@ describe('sdk', () => {
 
       const beforeRequest = getMgmtBeforeRequest(createHttpClient);
       expect(beforeRequest({ path: '/v1/mgmt/fga/check' }).headers).toEqual({
+        'x-descope-license': 'tier3',
+        'x-descope-fga-license': 'fga-pro',
+      });
+      expect(beforeRequest({ path: '/v1/mgmt/authz/schema/delete' }).headers).toEqual({
         'x-descope-license': 'tier3',
         'x-descope-fga-license': 'fga-pro',
       });

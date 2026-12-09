@@ -227,7 +227,11 @@ const nodeSdk = ({
               'x-descope-license': rateLimitTier,
             };
           }
-          if (fgaLicenseType && requestConfig.path?.includes('/mgmt/fga/')) {
+          if (
+            fgaLicenseType &&
+            (requestConfig.path?.includes('/mgmt/fga/') ||
+              requestConfig.path?.includes('/mgmt/authz/'))
+          ) {
             // eslint-disable-next-line no-param-reassign
             requestConfig.headers = {
               ...requestConfig.headers,
