@@ -1864,6 +1864,7 @@ export type MgmtKeyCreateResponse = {
 
 export type License = {
   rateLimitTier: string;
+  fgaLicenseType?: string;
 };
 
 /** Represents an engine in a project. `secret` is populated only on create and

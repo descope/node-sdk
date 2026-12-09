@@ -1164,6 +1164,48 @@ describe('sdk', () => {
       expect(result.token).toBe('mk');
     });
 
+    it('should inject x-descope-fga-license header only on FGA and authz requests', async () => {
+      const licenseGet = jest.fn().mockResolvedValue({
+        ok: true,
+        data: { rateLimitTier: 'tier3', fgaLicenseType: 'fga-pro' },
+      });
+      const { createHttpClient } = setupMocks(licenseGet);
+      const createNodeSdk = require('.').default; // eslint-disable-line
+
+      createNodeSdk({ projectId: 'project-id', managementKey: 'mk' });
+      await flushPromises();
+
+      const beforeRequest = getMgmtBeforeRequest(createHttpClient);
+      expect(beforeRequest({ path: '/v1/mgmt/fga/check' }).headers).toEqual({
+        'x-descope-license': 'tier3',
+        'x-descope-fga-license': 'fga-pro',
+      });
+      expect(beforeRequest({ path: '/v1/mgmt/authz/schema/delete' }).headers).toEqual({
+        'x-descope-license': 'tier3',
+        'x-descope-fga-license': 'fga-pro',
+      });
+      expect(beforeRequest({ path: '/v1/mgmt/user/create' }).headers).toEqual({
+        'x-descope-license': 'tier3',
+      });
+    });
+
+    it('should not inject x-descope-fga-license header when fgaLicenseType is absent', async () => {
+      const licenseGet = jest.fn().mockResolvedValue({
+        ok: true,
+        data: { rateLimitTier: 'tier3' },
+      });
+      const { createHttpClient } = setupMocks(licenseGet);
+      const createNodeSdk = require('.').default; // eslint-disable-line
+
+      createNodeSdk({ projectId: 'project-id', managementKey: 'mk' });
+      await flushPromises();
+
+      const beforeRequest = getMgmtBeforeRequest(createHttpClient);
+      expect(beforeRequest({ path: '/v1/mgmt/fga/check' }).headers).toEqual({
+        'x-descope-license': 'tier3',
+      });
+    });
+
     it('should not inject header before handshake resolves', () => {
       const licenseGet = jest.fn().mockReturnValue(new Promise(() => {}));
       const { createHttpClient } = setupMocks(licenseGet);
