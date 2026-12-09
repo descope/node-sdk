@@ -208,14 +208,16 @@ export type AccessKeyResource = {
  * - `{ scopes }` keeps the key's current resource and replaces its scopes. A key bound to a resource must
  *   keep at least one scope, so an empty scopes list is rejected.
  * - `{ remove: true }` removes the resource, turning the key back into a regular key that can have roles.
- *   It cannot be combined with `id` or `scopes`.
+ *   It cannot be combined with `id` or `scopes`. Removal works only for a key without a bound user
+ *   (`userId`); such a key keeps its resource, so create a new key instead.
+ * - `{}` or `{ remove: false }` keeps the key's resource as it is, like leaving the resource out.
  */
 export type UpdateAccessKeyResource = {
   /** The resource to bind the key to. Leave it out to keep the key's current resource. */
   id?: string;
   /** Replaces the key's selected permission scopes. */
   scopes?: string[];
-  /** Removes the key's resource. Cannot be combined with `id` or `scopes`. */
+  /** Removes the key's resource. Only for a key without a bound user. Cannot be combined with `id` or `scopes`. */
   remove?: boolean;
 };
 

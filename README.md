@@ -1239,6 +1239,7 @@ await descopeClient.management.accessKey.update('key-id', 'new-key-name', 'new-d
 // { scopes } replaces the scopes of the key's current resource,
 // { id, scopes } binds the key to another resource (or a key without roles to a resource),
 // and { remove: true } removes the resource, turning the key back into a regular key.
+// Removal works only for a key without a bound user (userId); to drop it there, create a new key.
 await descopeClient.management.accessKey.update(
   'key-id',
   'key-name',
@@ -1251,7 +1252,8 @@ await descopeClient.management.accessKey.update(
   { id: 'other-resource-id', scopes: ['read'] }, // resource
 );
 
-// Remove the key's resource explicitly. An empty resource or an empty scopes list never removes it.
+// Remove the key's resource explicitly (only for a key without a bound user).
+// An empty resource ({}) keeps the resource as it is, and an empty scopes list is rejected.
 await descopeClient.management.accessKey.update(
   'key-id',
   'key-name',
