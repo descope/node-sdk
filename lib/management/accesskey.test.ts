@@ -73,6 +73,53 @@ describe('Management Access Keys', () => {
         response: httpResponse,
       });
     });
+
+    it('should send the resource when creating a resource-bound key', async () => {
+      const mockMgmtCreatedAccessKeyResponse = {
+        cleartext: 'abc',
+        key: {
+          ...mockAccessKeyResponse,
+          resource: { id: 'res1', scopes: ['read', 'write'] },
+        },
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => mockMgmtCreatedAccessKeyResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockMgmtCreatedAccessKeyResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<CreatedAccessKeyResponse> = await management.accessKey.create(
+        'foo',
+        0,
+        undefined,
+        [{ tenantId: 't1', roleNames: [] }],
+        'uid',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { id: 'res1', scopes: ['read', 'write'] },
+      );
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.create, {
+        name: 'foo',
+        expireTime: 0,
+        roleNames: undefined,
+        keyTenants: [{ tenantId: 't1', roleNames: [] }],
+        userId: 'uid',
+        customClaims: undefined,
+        description: undefined,
+        permittedIps: undefined,
+        customAttributes: undefined,
+        resource: { id: 'res1', scopes: ['read', 'write'] },
+      });
+
+      expect(resp.data?.key.resource).toEqual({ id: 'res1', scopes: ['read', 'write'] });
+    });
   });
 
   describe('load', () => {
@@ -177,6 +224,225 @@ describe('Management Access Keys', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+
+    it('should send the resource scopes when updating a resource-bound key', async () => {
+      const mockResponse = {
+        key: { ...mockAccessKeyResponse, resource: { id: 'res1', scopes: ['read'] } },
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => mockResponse,
+        clone: () => ({
+          json: () => Promise.resolve(mockResponse),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<AccessKey> = await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { scopes: ['read'] },
+      );
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.update, {
+        id: 'id',
+        name: 'name',
+        description: undefined,
+        roleNames: undefined,
+        keyTenants: undefined,
+        customClaims: undefined,
+        permittedIps: undefined,
+        customAttributes: undefined,
+        resource: { scopes: ['read'] },
+      });
+
+      expect(resp.data?.resource).toEqual({ id: 'res1', scopes: ['read'] });
+    });
+
+    it('should send a new resource ID when changing the resource', async () => {
+      const mockResponse = {
+        key: { ...mockAccessKeyResponse, resource: { id: 'res2', scopes: ['write'] } },
+      };
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockResponse,
+        clone: () => ({ json: () => Promise.resolve(mockResponse) }),
+        status: 200,
+      });
+
+      const resp: SdkResponse<AccessKey> = await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { id: 'res2', scopes: ['write'] },
+      );
+
+      expect(mockHttpClient.post.mock.calls[0][1].resource).toEqual({
+        id: 'res2',
+        scopes: ['write'],
+      });
+      expect(resp.data?.resource).toEqual({ id: 'res2', scopes: ['write'] });
+    });
+
+    it('should send an empty resource and no removeResource when removing the resource', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { remove: true },
+      );
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body.resource).toEqual({});
+      expect(body).not.toHaveProperty('removeResource');
+    });
+
+    it.each([[{}], [{ remove: false }]])(
+      'should keep the resource and send no resource field for %j',
+      async (resource) => {
+        mockHttpClient.post.mockResolvedValue({
+          ok: true,
+          json: () => mockMgmtAccessKeyResponse,
+          clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+          status: 200,
+        });
+
+        await management.accessKey.update(
+          'id',
+          'name',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          resource,
+        );
+
+        const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+        expect(body).not.toHaveProperty('resource');
+        expect(body).not.toHaveProperty('removeResource');
+      },
+    );
+
+    it('should send only scopes when replacing the scopes of the current resource', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { scopes: ['read'] },
+      );
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body.resource).toEqual({ scopes: ['read'] });
+      expect(body).not.toHaveProperty('removeResource');
+    });
+
+    it('should send an explicitly empty scopes list as [] for the server to reject', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update(
+        'id',
+        'name',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { scopes: [] },
+      );
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body.resource).toEqual({ scopes: [] });
+      expect(body).not.toHaveProperty('removeResource');
+    });
+
+    it('should reject remove combined with resource fields without sending a request', async () => {
+      await expect(
+        management.accessKey.update(
+          'id',
+          'name',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { remove: true, scopes: [] },
+        ),
+      ).rejects.toThrow('resource.remove cannot be combined');
+      await expect(
+        management.accessKey.update(
+          'id',
+          'name',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { remove: true, id: 'res2' },
+        ),
+      ).rejects.toThrow('resource.remove cannot be combined');
+      expect(mockHttpClient.post).not.toHaveBeenCalled();
+    });
+
+    it('should not send a resource when it is left out', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => mockMgmtAccessKeyResponse,
+        clone: () => ({ json: () => Promise.resolve(mockMgmtAccessKeyResponse) }),
+        status: 200,
+      });
+
+      await management.accessKey.update('id', 'name');
+
+      const body = JSON.parse(JSON.stringify(mockHttpClient.post.mock.calls[0][1]));
+      expect(body).not.toHaveProperty('resource');
+      expect(body).not.toHaveProperty('removeResource');
     });
   });
 

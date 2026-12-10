@@ -1,4 +1,7 @@
-import createSdk, { DeliveryMethod } from '@descope/core-js-sdk';
+import createSdk, {
+  AccessKeyLoginOptions as CoreAccessKeyLoginOptions,
+  DeliveryMethod,
+} from '@descope/core-js-sdk';
 
 type Head<T extends ReadonlyArray<any>> = T extends readonly [] ? never : T[0];
 
@@ -47,6 +50,15 @@ export interface VerifyOptions {
   /** Request details for the DPoP proof; a DPoP-bound session token without them only logs a warning */
   dpop?: DPoPRequest;
 }
+
+/** Options for exchanging an access key */
+export type AccessKeyLoginOptions = CoreAccessKeyLoginOptions & {
+  /**
+   * For a key bound to a resource: one of the resource's URIs, which must match exactly.
+   * The token audience is the resource's URIs either way.
+   */
+  resource?: string;
+};
 
 /** Descope core SDK type */
 export type CreateCoreSdk = typeof createSdk;

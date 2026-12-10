@@ -185,6 +185,40 @@ export type AccessKey = {
   boundUserId?: string;
   description?: string;
   permittedIps?: string[];
+  /** The resource the key is bound to. Absent for a key that is not bound to a resource. */
+  resource?: AccessKeyResource;
+};
+
+/**
+ * Binds an access key to one resource and a selection of the resource's permission scopes.
+ * Every exchange puts the permissions the selected scopes resolve to in the token (capped by the
+ * bound user's current permissions for a key with a userId), with aud set to the resource's URIs.
+ */
+export type AccessKeyResource = {
+  /** The resource ID. */
+  id: string;
+  /** Names of the resource's permission scopes the key may use. */
+  scopes: string[];
+};
+
+/**
+ * Changes the resource an access key is bound to on update:
+ * - `{ id, scopes }` binds the key to that resource with those scopes. This also works on a key that is
+ *   not bound to a resource yet, which must then have no roles.
+ * - `{ scopes }` keeps the key's current resource and replaces its scopes. A key bound to a resource must
+ *   keep at least one scope, so an empty scopes list is rejected.
+ * - `{ remove: true }` removes the resource, turning the key back into a regular key that can have roles.
+ *   It cannot be combined with `id` or `scopes`. Removal works only for a key without a bound user
+ *   (`userId`); such a key keeps its resource, so create a new key instead.
+ * - `{}` or `{ remove: false }` keeps the key's resource as it is, like leaving the resource out.
+ */
+export type UpdateAccessKeyResource = {
+  /** The resource to bind the key to. Leave it out to keep the key's current resource. */
+  id?: string;
+  /** Replaces the key's selected permission scopes. */
+  scopes?: string[];
+  /** Removes the key's resource. Only for a key without a bound user. Cannot be combined with `id` or `scopes`. */
+  remove?: boolean;
 };
 
 /** Access Key extended details including created key cleartext */

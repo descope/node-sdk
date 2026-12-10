@@ -33,6 +33,7 @@ let publicKeys: JWK;
 // Audience-specific tokens
 let tokenAudA: string;
 let tokenAudB: string;
+let tokenAudResource: string;
 let expiredTokenAudA: string;
 let permAuthInfo: AuthenticationInfo;
 let permTenantAuthInfo: AuthenticationInfo;
@@ -67,6 +68,14 @@ describe('sdk', () => {
     tokenAudA = await new SignJWT({ drn: 'DS' })
       .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
       .setAudience('aud-a')
+      .setIssuedAt()
+      .setIssuer('project-id')
+      .setExpirationTime(1981398111)
+      .sign(privateKey);
+    // Resource-bound access key token: aud is the resource's URIs, not the project ID
+    tokenAudResource = await new SignJWT({ drn: 'DS', permissions: ['read'] })
+      .setProtectedHeader({ alg: 'ES384', kid: '0ad99869f2d4e57f3f71c68300ba84fa' })
+      .setAudience(['https://api.example.com', 'https://api2.example.com'])
       .setIssuedAt()
       .setIssuer('project-id')
       .setExpirationTime(1981398111)
@@ -750,6 +759,52 @@ describe('sdk', () => {
       const loginOptions = { customClaims: { k1: 'v1' } };
       await expect(sdk.exchangeAccessKey('key', loginOptions)).resolves.toMatchObject(expected);
       expect(spyExchange).toHaveBeenCalledWith('key', loginOptions);
+    });
+
+    it('should pass the resource login option to the exchange', async () => {
+      const spyExchange = jest.spyOn(sdk.accessKey, 'exchange').mockResolvedValueOnce({
+        ok: true,
+        data: { sessionJwt: validToken },
+      } as SdkResponse<ExchangeAccessKeyResponse>);
+      const loginOptions = { selectedTenant: 't1', resource: 'https://api.example.com' };
+      await expect(sdk.exchangeAccessKey('key', loginOptions)).resolves.toHaveProperty(
+        'jwt',
+        validToken,
+      );
+      expect(spyExchange).toHaveBeenCalledWith('key', loginOptions);
+    });
+
+    it('should accept a resource-bound key token whose aud is the resource URIs', async () => {
+      const spyExchange = jest.spyOn(sdk.accessKey, 'exchange').mockResolvedValueOnce({
+        ok: true,
+        data: { sessionJwt: tokenAudResource },
+      } as SdkResponse<ExchangeAccessKeyResponse>);
+      const loginOptions = { resource: 'https://api.example.com' };
+      const authInfo = await sdk.exchangeAccessKey('key', loginOptions);
+      expect(authInfo.jwt).toBe(tokenAudResource);
+      expect(authInfo.token.aud).toEqual(['https://api.example.com', 'https://api2.example.com']);
+      expect(spyExchange).toHaveBeenCalledWith('key', loginOptions);
+    });
+
+    it('should validate a resource-bound key token against an explicit audience', async () => {
+      const exchangeResp = {
+        ok: true,
+        data: { sessionJwt: tokenAudResource },
+      } as SdkResponse<ExchangeAccessKeyResponse>;
+      jest
+        .spyOn(sdk.accessKey, 'exchange')
+        .mockResolvedValueOnce(exchangeResp)
+        .mockResolvedValueOnce(exchangeResp);
+      await expect(
+        sdk.exchangeAccessKey(
+          'key',
+          { resource: 'https://api.example.com' },
+          { audience: 'https://api.example.com' },
+        ),
+      ).resolves.toHaveProperty('jwt', tokenAudResource);
+      await expect(
+        sdk.exchangeAccessKey('key', undefined, { audience: 'https://other.example.com' }),
+      ).rejects.toThrow('could not exchange access key - failed to validate jwt');
     });
 
     it('should enforce audience on exchangeAccessKey when provided (match)', async () => {

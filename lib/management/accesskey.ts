@@ -1,6 +1,12 @@
 import { SdkResponse, transformResponse, HttpClient } from '@descope/core-js-sdk';
 import apiPaths from './paths';
-import { AccessKey, AssociatedTenant, CreatedAccessKeyResponse } from './types';
+import {
+  AccessKey,
+  AccessKeyResource,
+  AssociatedTenant,
+  CreatedAccessKeyResponse,
+  UpdateAccessKeyResource,
+} from './types';
 
 type SingleKeyResponse = {
   key: AccessKey;
@@ -22,6 +28,9 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param description Optional free text description
    * @param permittedIps Optional list of IP addresses or CIDR ranges that are allowed to use this access key.
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
+   * @param resource Optional resource to bind the key to, with the names of the resource's permission scopes
+   * the key may use. Every exchange puts the permissions these scopes resolve to in the token, with aud set
+   * to the resource's URIs. A key with a resource has no roles. The resource can be changed or removed with update.
    * @returns A newly created key and its cleartext. Make sure to save the cleartext securely.
    */
   create: (
@@ -34,6 +43,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
     description?: string,
     permittedIps?: string[],
     customAttributes?: Record<string, any>,
+    resource?: AccessKeyResource,
   ): Promise<SdkResponse<CreatedAccessKeyResponse>> =>
     transformResponse(
       httpClient.post(apiPaths.accessKey.create, {
@@ -46,6 +56,7 @@ const withAccessKey = (httpClient: HttpClient) => ({
         description,
         permittedIps,
         customAttributes,
+        resource,
       }),
     ),
   /**
@@ -93,6 +104,11 @@ const withAccessKey = (httpClient: HttpClient) => ({
    * @param customClaims Optional map of claims and their values that will be present in the JWT.
    * @param permittedIps Optional list of IP addresses or CIDR ranges that are allowed to use this access key.
    * @param customAttributes Optional map of custom attributes and their values to associate with this access key.
+   * @param resource Optional. Leave it out to keep the key's resource and scopes as they are.
+   * `{ id, scopes }` binds the key to that resource (also for a key without one, which must then have no roles),
+   * `{ scopes }` replaces the scopes of the key's current resource, and `{ remove: true }` removes the resource,
+   * turning the key back into a regular key. Removal works only for a key without a bound user (`userId`).
+   * `remove` cannot be combined with `id` or `scopes`. `{}` and `{ remove: false }` keep the resource as it is.
    * @returns The updated access key
    */
   update: (
@@ -104,8 +120,22 @@ const withAccessKey = (httpClient: HttpClient) => ({
     customClaims?: Record<string, any>,
     permittedIps?: string[],
     customAttributes?: Record<string, any>,
-  ): Promise<SdkResponse<AccessKey>> =>
-    transformResponse<SingleKeyResponse, AccessKey>(
+    resource?: UpdateAccessKeyResource,
+  ): Promise<SdkResponse<AccessKey>> => {
+    const { remove, ...resourceFields } = resource ?? {};
+    if (remove && (resourceFields.id !== undefined || resourceFields.scopes !== undefined)) {
+      return Promise.reject(
+        new Error('update: resource.remove cannot be combined with resource.id or resource.scopes'),
+      );
+    }
+    // An empty resource tells the server to remove it. Without id or scopes, keep the resource as it is.
+    let resourceBody: { id?: string; scopes?: string[] } | undefined;
+    if (remove) {
+      resourceBody = {};
+    } else if (resourceFields.id !== undefined || resourceFields.scopes !== undefined) {
+      resourceBody = resourceFields;
+    }
+    return transformResponse<SingleKeyResponse, AccessKey>(
       httpClient.post(apiPaths.accessKey.update, {
         id,
         name,
@@ -115,9 +145,11 @@ const withAccessKey = (httpClient: HttpClient) => ({
         customClaims,
         permittedIps,
         customAttributes,
+        resource: resourceBody,
       }),
       (data) => data.key,
-    ),
+    );
+  },
   /**
    * Deactivate an access key. Deactivated access keys cannot be used until they are
    * activated again.
