@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/descope/node-sdk/compare/v3.1.0...v3.2.0) (2026-12-10)
+
+
+### Features
+
+* **mgmt:** support resource-scoped access keys ([#852](https://github.com/descope/node-sdk/issues/852)) ([0fd3c3c](https://github.com/descope/node-sdk/commit/0fd3c3c171bd74ea051cd045f90cb9d37701e8b4))
+
 ## [3.1.0](https://github.com/descope/node-sdk/compare/v3.0.0...v3.1.0) (2026-12-06)
 
 
