@@ -201,6 +201,7 @@ const nodeSdk = ({
   // and injected into the x-descope-license header on every management request
   // to apply the correct rate-limit bucket for the project's company tier.
   let rateLimitTier: string | undefined;
+  let fgaLicenseType: string | undefined;
 
   const mgmtSdkConfig = {
     fetch,
@@ -226,6 +227,17 @@ const nodeSdk = ({
               'x-descope-license': rateLimitTier,
             };
           }
+          if (
+            fgaLicenseType &&
+            (requestConfig.path?.includes('/mgmt/fga/') ||
+              requestConfig.path?.includes('/mgmt/authz/'))
+          ) {
+            // eslint-disable-next-line no-param-reassign
+            requestConfig.headers = {
+              ...requestConfig.headers,
+              'x-descope-fga-license': fgaLicenseType,
+            };
+          }
           return requestConfig;
         },
       ].concat(config.hooks?.beforeRequest || []),
@@ -248,6 +260,9 @@ const nodeSdk = ({
       .then((resp) => {
         if (resp.ok && resp.data?.rateLimitTier) {
           rateLimitTier = resp.data.rateLimitTier;
+        }
+        if (resp.ok && resp.data?.fgaLicenseType) {
+          fgaLicenseType = resp.data.fgaLicenseType;
         }
       })
       .catch((e) => {
