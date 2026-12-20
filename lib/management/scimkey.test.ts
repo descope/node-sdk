@@ -2,7 +2,7 @@ import { SdkResponse } from '@descope/core-js-sdk';
 import withManagement from '.';
 import apiPaths from './paths';
 import { mockHttpClient, resetMockHttpClient } from './testutils';
-import { AccessKey, CreatedSCIMKeyResponse, SCIMKey } from './types';
+import { AccessKey, CreatedSCIMKeyResponse, SCIMKey, SCIMKeyRevokeMode } from './types';
 
 const management = withManagement(mockHttpClient);
 
@@ -118,6 +118,16 @@ describe('Management SCIM Keys', () => {
       await management.scimKey.rotate('t1', { permittedIps: [] });
 
       expect(sentBody(mockHttpClient.post)).toStrictEqual({ tenantId: 't1', permittedIps: [] });
+    });
+
+    it('should reject an unknown revokeMode instead of falling back to delete', () => {
+      expect(() =>
+        management.scimKey.rotate('t1', { revokeMode: 'deactive' as SCIMKeyRevokeMode }),
+      ).toThrow('Invalid revokeMode: deactive');
+      expect(() =>
+        management.scimKey.revoke('t1', { revokeMode: 'deactive' as SCIMKeyRevokeMode }),
+      ).toThrow('Invalid revokeMode: deactive');
+      expect(mockHttpClient.post).not.toHaveBeenCalled();
     });
 
     it('should send revokeMode 0 for delete', async () => {

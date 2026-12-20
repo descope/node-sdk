@@ -13,8 +13,12 @@ import {
 
 const revokeModeValues: Record<SCIMKeyRevokeMode, number> = { delete: 0, deactivate: 1 };
 
-const toRevokeModeValue = (revokeMode?: SCIMKeyRevokeMode) =>
-  revokeMode === undefined ? undefined : revokeModeValues[revokeMode];
+const toRevokeModeValue = (revokeMode?: SCIMKeyRevokeMode) => {
+  if (revokeMode === undefined) return undefined;
+  const value = revokeModeValues[revokeMode];
+  if (value === undefined) throw new Error(`Invalid revokeMode: ${revokeMode}`);
+  return value;
+};
 
 const withSCIMKey = (httpClient: HttpClient) => ({
   /**
