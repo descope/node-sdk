@@ -83,6 +83,7 @@ Then, you can use that to work with the following functions:
 17. [Manage Management Keys](#manage-management-keys)
 18. [Manage Descopers](#manage-descopers)
 19. [Manage Engines](#manage-engines)
+20. [Manage SCIM Keys](#manage-scim-keys)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1274,6 +1275,50 @@ await descopeClient.management.accessKey.activate('key-id');
 
 // Access key deletion cannot be undone. Use carefully.
 await descopeClient.management.accessKey.delete('key-id');
+```
+
+### Manage SCIM Keys
+
+You can create, rotate, update, revoke, activate and load the SCIM access keys of a tenant.
+Every method takes an optional `ssoId`. Leaving it out targets the tenant's default SSO configuration, not every configuration. `load` is the exception: leaving it out returns the keys of every SSO configuration.
+
+```typescript
+// Create a SCIM key. The cleartext is returned only once: configure it and scimUrl in the identity provider.
+// expireTime is in epoch seconds. Leave it out (or pass 0) for a key that never expires.
+const { cleartext, scimUrl } = (
+  await descopeClient.management.scimKey.create('tenant-id', {
+    ssoId: 'sso-id',
+    permittedIps: ['10.0.0.1', '192.168.1.0/24'],
+  })
+).data;
+
+// Rotate creates a new key and revokes the existing ones of the same SSO configuration.
+// SCIM provisioning fails until the identity provider has the new cleartext.
+// permittedIps: leave it out to keep the replaced key's IPs, pass [] to clear them, or pass a list to replace them.
+// expireTime is never taken from the replaced key.
+// revokeMode: 'delete' (the default) removes the old keys, 'deactivate' keeps them so they can be activated again.
+await descopeClient.management.scimKey.rotate('tenant-id', { revokeMode: 'deactivate' });
+
+// Update a key's expiry and permitted IPs. Omitted fields keep their value.
+// expireTime: 0 makes the key never expire. permittedIps: [] removes the key's IPs.
+await descopeClient.management.scimKey.update('tenant-id', 'key-id', {
+  expireTime: 0,
+  permittedIps: [],
+});
+
+// Revoke all keys of the SSO configuration. SCIM provisioning stops until a new key is configured.
+const revokedKeyIds = (
+  await descopeClient.management.scimKey.revoke('tenant-id', { revokeMode: 'deactivate' })
+).data;
+
+// Activate keys that were revoked with revokeMode 'deactivate'. Deleted keys cannot be restored.
+await descopeClient.management.scimKey.activate('tenant-id', ['key-id']);
+
+// Load the tenant's SCIM keys. Pass an ssoId to load only the keys of that SSO configuration.
+const scimKeysRes = await descopeClient.management.scimKey.load('tenant-id');
+scimKeysRes.data.forEach(({ key, ssoId }) => {
+  // do something
+});
 ```
 
 ### Manage SSO Setting

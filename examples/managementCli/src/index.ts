@@ -403,6 +403,82 @@ program
     handleSdkRes(await sdk.management.accessKey.activate(id));
   });
 
+// *** SCIM key commands ***
+
+const parseIps = (val: string) => (val ? val.split(',') : []);
+
+// scim-key-create
+program
+  .command('scim-key-create')
+  .description('Create a SCIM key for a tenant')
+  .argument('<tenant-id>', 'Tenant ID')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .option('--name <value>', 'SCIM key name')
+  .option('--expire-time <seconds>', 'Expiration time in epoch seconds', Number)
+  .option('--permitted-ips <ips>', 'Permitted IPs', parseIps)
+  .action(async (tenantId, options) => {
+    handleSdkRes(await sdk.management.scimKey.create(tenantId, options));
+  });
+
+// scim-key-rotate
+program
+  .command('scim-key-rotate')
+  .description("Rotate a tenant's SCIM keys")
+  .argument('<tenant-id>', 'Tenant ID')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .option('--name <value>', 'SCIM key name')
+  .option('--expire-time <seconds>', 'Expiration time in epoch seconds', Number)
+  .option('--permitted-ips <ips>', `Permitted IPs, '' to clear, omit to keep`, parseIps)
+  .option('--revoke-mode <mode>', 'delete or deactivate')
+  .action(async (tenantId, options) => {
+    handleSdkRes(await sdk.management.scimKey.rotate(tenantId, options));
+  });
+
+// scim-key-update
+program
+  .command('scim-key-update')
+  .description('Update the expiry and permitted IPs of a SCIM key')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<key-id>', 'SCIM key ID')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .option('--expire-time <seconds>', 'Expiration time in epoch seconds, 0 for never', Number)
+  .option('--permitted-ips <ips>', `Permitted IPs, '' to clear, omit to keep`, parseIps)
+  .action(async (tenantId, keyId, options) => {
+    handleSdkRes(await sdk.management.scimKey.update(tenantId, keyId, options));
+  });
+
+// scim-key-revoke
+program
+  .command('scim-key-revoke')
+  .description("Revoke a tenant's SCIM keys")
+  .argument('<tenant-id>', 'Tenant ID')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .option('--revoke-mode <mode>', 'delete or deactivate')
+  .action(async (tenantId, options) => {
+    handleSdkRes(await sdk.management.scimKey.revoke(tenantId, options));
+  });
+
+// scim-key-activate
+program
+  .command('scim-key-activate')
+  .description('Activate deactivated SCIM keys')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<key-ids>', 'Comma separated SCIM key IDs')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .action(async (tenantId, keyIds, options) => {
+    handleSdkRes(await sdk.management.scimKey.activate(tenantId, keyIds.split(','), options.ssoId));
+  });
+
+// scim-key-load
+program
+  .command('scim-key-load')
+  .description("Load a tenant's SCIM keys")
+  .argument('<tenant-id>', 'Tenant ID')
+  .option('--sso-id <id>', 'SSO configuration ID')
+  .action(async (tenantId, options) => {
+    handleSdkRes(await sdk.management.scimKey.load(tenantId, options.ssoId));
+  });
+
 // *** Tenant commands ***
 
 // tenant-create

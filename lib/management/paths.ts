@@ -91,6 +91,14 @@ export default {
     deleteBatch: '/v1/mgmt/accesskey/delete/batch',
     rotate: '/v1/mgmt/accesskey/rotate',
   },
+  scimKey: {
+    create: '/v1/mgmt/scim/key/create',
+    rotate: '/v1/mgmt/scim/key/rotate',
+    update: '/v1/mgmt/scim/key/update',
+    revoke: '/v1/mgmt/scim/key/revoke',
+    activate: '/v1/mgmt/scim/key/activate',
+    load: '/v1/mgmt/scim/key',
+  },
   tenant: {
     create: '/v1/mgmt/tenant/create',
     update: '/v1/mgmt/tenant/update',
