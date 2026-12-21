@@ -21,6 +21,26 @@ export type GenerateSSOConfigurationLinkResponse = {
   adminSSOConfigurationLink: string;
 };
 
+/** The DNS TXT record that proves a tenant owns a domain */
+export type TenantDomainVerificationRecordResponse = {
+  /** The domain to publish the TXT record on */
+  domain: string;
+  /** The values the TXT record can hold: publishing any one of them verifies the domain */
+  txtValues: string[];
+  /** Whether the tenant already verified the domain */
+  verified?: boolean;
+  /** When the tenant last verified the domain, in seconds since the epoch (absent when not verified) */
+  verifiedTime?: number;
+};
+
+/** The result of a successful tenant domain verification */
+export type VerifyTenantDomainResponse = {
+  domain: string;
+  verified: boolean;
+  /** When the domain was verified, in seconds since the epoch */
+  verifiedTime?: number;
+};
+
 /**
  * Options to create or update an OIDC application.
  *

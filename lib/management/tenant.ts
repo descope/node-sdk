@@ -6,6 +6,8 @@ import {
   AttributesTypes,
   TenantSettings,
   GenerateSSOConfigurationLinkResponse,
+  TenantDomainVerificationRecordResponse,
+  VerifyTenantDomainResponse,
 } from './types';
 
 type MultipleTenantResponse = {
@@ -161,6 +163,38 @@ const withTenant = (httpClient: HttpClient) => ({
         { tenantId, ...(ssoId ? { ssoId } : {}) },
         {},
       ),
+    ),
+  /**
+   * Get the DNS TXT record values that prove the tenant owns the given domain.
+   * Publishing any one of the returned values as a TXT record on the domain and then
+   * calling `verifyDomain` verifies the domain for the tenant.
+   * @param tenantId The tenant ID
+   * @param domain The domain to verify, e.g. example.com
+   */
+  getDomainVerificationRecord: (
+    tenantId: string,
+    domain: string,
+  ): Promise<SdkResponse<TenantDomainVerificationRecordResponse>> =>
+    transformResponse<
+      TenantDomainVerificationRecordResponse,
+      TenantDomainVerificationRecordResponse
+    >(
+      httpClient.post(apiPaths.tenant.domainVerificationRecord, { tenantId, domain }),
+      (data) => data,
+    ),
+  /**
+   * Verify the tenant owns the given domain by looking up its DNS TXT record.
+   * Fails when none of the values from `getDomainVerificationRecord` is published on the domain.
+   * @param tenantId The tenant ID
+   * @param domain The domain to verify, e.g. example.com
+   */
+  verifyDomain: (
+    tenantId: string,
+    domain: string,
+  ): Promise<SdkResponse<VerifyTenantDomainResponse>> =>
+    transformResponse<VerifyTenantDomainResponse, VerifyTenantDomainResponse>(
+      httpClient.post(apiPaths.tenant.verifyDomain, { tenantId, domain }),
+      (data) => data,
     ),
 });
 
