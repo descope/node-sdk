@@ -770,9 +770,12 @@ console.log(verifyRes.data.verified);
 // To skip the TXT record check for the domains a request adds, set ignoreDomainVerification in
 // tenant.configureSettings, or pass true as the last argument of sso.configureSAMLSettings,
 // sso.configureSAMLByMetadata or sso.configureOIDCSettings.
+// Only a project-wide management key may set it: tenant-scoped keys get an error.
+// configureSettings replaces every tenant setting, so start from the current ones.
+const { data: currentSettings } = await descopeClient.management.tenant.getSettings('my-tenant-id');
 await descopeClient.management.tenant.configureSettings('my-tenant-id', {
-  selfProvisioningDomains: [],
-  domains: ['example.com'],
+  ...currentSettings,
+  domains: [...(currentSettings.domains || []), 'example.com'],
   ignoreDomainVerification: true,
 });
 ```
