@@ -13,12 +13,11 @@ import {
 
 const revokeModeValues: Record<SCIMKeyRevokeMode, number> = { delete: 0, deactivate: 1 };
 
-const toRevokeModeValue = (revokeMode?: SCIMKeyRevokeMode) => {
-  if (revokeMode === undefined) return undefined;
-  const value = revokeModeValues[revokeMode];
-  if (value === undefined) throw new Error(`Invalid revokeMode: ${revokeMode}`);
-  return value;
-};
+const isValidRevokeMode = (revokeMode?: SCIMKeyRevokeMode) =>
+  revokeMode === undefined || Object.prototype.hasOwnProperty.call(revokeModeValues, revokeMode);
+
+const rejectRevokeMode = (revokeMode?: SCIMKeyRevokeMode) =>
+  Promise.reject(new Error(`Invalid revokeMode: ${revokeMode}`));
 
 const withSCIMKey = (httpClient: HttpClient) => ({
   /**
@@ -52,8 +51,9 @@ const withSCIMKey = (httpClient: HttpClient) => ({
   rotate: (
     tenantId: string,
     options: SCIMKeyRotateOptions = {},
-  ): Promise<SdkResponse<CreatedSCIMKeyResponse>> =>
-    transformResponse(
+  ): Promise<SdkResponse<CreatedSCIMKeyResponse>> => {
+    if (!isValidRevokeMode(options.revokeMode)) return rejectRevokeMode(options.revokeMode);
+    return transformResponse(
       httpClient.post(apiPaths.scimKey.rotate, {
         tenantId,
         ssoId: options.ssoId,
@@ -61,9 +61,10 @@ const withSCIMKey = (httpClient: HttpClient) => ({
         description: options.description,
         expireTime: options.expireTime,
         permittedIps: options.permittedIps,
-        revokeMode: toRevokeModeValue(options.revokeMode),
+        revokeMode: options.revokeMode && revokeModeValues[options.revokeMode],
       }),
-    ),
+    );
+  },
   /**
    * Update the expiry and permitted IPs of a SCIM access key. Omitted fields keep their value.
    * A deactivated key stays deactivated: use `activate` for it.
@@ -94,15 +95,20 @@ const withSCIMKey = (httpClient: HttpClient) => ({
    * @param options Optional SSO configuration and revoke mode
    * @returns The revoked key IDs
    */
-  revoke: (tenantId: string, options: SCIMKeyRevokeOptions = {}): Promise<SdkResponse<string[]>> =>
-    transformResponse<{ revokedKeyIds?: string[] }, string[]>(
+  revoke: (
+    tenantId: string,
+    options: SCIMKeyRevokeOptions = {},
+  ): Promise<SdkResponse<string[]>> => {
+    if (!isValidRevokeMode(options.revokeMode)) return rejectRevokeMode(options.revokeMode);
+    return transformResponse<{ revokedKeyIds?: string[] }, string[]>(
       httpClient.post(apiPaths.scimKey.revoke, {
         tenantId,
         ssoId: options.ssoId,
-        revokeMode: toRevokeModeValue(options.revokeMode),
+        revokeMode: options.revokeMode && revokeModeValues[options.revokeMode],
       }),
       (data) => data.revokedKeyIds ?? [],
-    ),
+    );
+  },
   /**
    * Activate SCIM access keys that were revoked with the `deactivate` revoke mode.
    * Deleted keys cannot be restored.

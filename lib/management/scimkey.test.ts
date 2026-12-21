@@ -120,15 +120,19 @@ describe('Management SCIM Keys', () => {
       expect(sentBody(mockHttpClient.post)).toStrictEqual({ tenantId: 't1', permittedIps: [] });
     });
 
-    it('should reject an unknown revokeMode instead of falling back to delete', () => {
-      expect(() =>
-        management.scimKey.rotate('t1', { revokeMode: 'deactive' as SCIMKeyRevokeMode }),
-      ).toThrow('Invalid revokeMode: deactive');
-      expect(() =>
-        management.scimKey.revoke('t1', { revokeMode: 'deactive' as SCIMKeyRevokeMode }),
-      ).toThrow('Invalid revokeMode: deactive');
-      expect(mockHttpClient.post).not.toHaveBeenCalled();
-    });
+    it.each(['deactive', 'toString'])(
+      'should reject unknown revokeMode %s instead of falling back to delete',
+      async (mode) => {
+        const revokeMode = mode as SCIMKeyRevokeMode;
+        await expect(management.scimKey.rotate('t1', { revokeMode })).rejects.toThrow(
+          `Invalid revokeMode: ${mode}`,
+        );
+        await expect(management.scimKey.revoke('t1', { revokeMode })).rejects.toThrow(
+          `Invalid revokeMode: ${mode}`,
+        );
+        expect(mockHttpClient.post).not.toHaveBeenCalled();
+      },
+    );
 
     it('should send revokeMode 0 for delete', async () => {
       mockHttpClient.post.mockResolvedValue(mockHttpResponse(mockCreatedResponse));
