@@ -177,6 +177,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     settings: SSOOIDCSettings,
     domains?: string[],
     ssoId?: string,
+    ignoreDomainVerification?: boolean,
   ): Promise<SdkResponse<never>> => {
     const readySettings = withReplaceDefaultFgaRelations(
       withReplaceDefaultSSORoles({
@@ -191,6 +192,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
         settings: readySettings,
         domains,
         ...(ssoId ? { ssoId } : {}),
+        ...(ignoreDomainVerification ? { ignoreDomainVerification: true } : {}),
       }),
     );
   },
@@ -220,6 +222,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     redirectUrl?: string,
     domains?: string[],
     ssoId?: string,
+    ignoreDomainVerification?: boolean,
   ): Promise<SdkResponse<never>> =>
     transformResponse(
       httpClient.post(apiPaths.sso.saml.configure, {
@@ -230,6 +233,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
         redirectUrl,
         domains,
         ...(ssoId ? { ssoId } : {}),
+        ...(ignoreDomainVerification ? { ignoreDomainVerification: true } : {}),
       }),
     ),
   configureSAMLByMetadata: (
@@ -238,6 +242,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
     redirectUrl?: string,
     domains?: string[],
     ssoId?: string,
+    ignoreDomainVerification?: boolean,
   ): Promise<SdkResponse<never>> =>
     transformResponse(
       httpClient.post(apiPaths.sso.saml.metadata, {
@@ -248,6 +253,7 @@ const withSSOSettings = (httpClient: HttpClient) => ({
         redirectUrl,
         domains,
         ...(ssoId ? { ssoId } : {}),
+        ...(ignoreDomainVerification ? { ignoreDomainVerification: true } : {}),
       }),
     ),
   configureSSORedirectURL: (

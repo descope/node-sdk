@@ -135,8 +135,20 @@ const withTenant = (httpClient: HttpClient) => ({
       }),
       (data) => data,
     ),
-  configureSettings: (tenantId: string, settings: TenantSettings): Promise<SdkResponse<never>> =>
-    transformResponse(httpClient.post(apiPaths.tenant.settings, { ...settings, tenantId }, {})),
+  configureSettings: (tenantId: string, settings: TenantSettings): Promise<SdkResponse<never>> => {
+    const { ignoreDomainVerification, ...rest } = settings;
+    return transformResponse(
+      httpClient.post(
+        apiPaths.tenant.settings,
+        {
+          ...rest,
+          tenantId,
+          ...(ignoreDomainVerification ? { ignoreDomainVerification: true } : {}),
+        },
+        {},
+      ),
+    );
+  },
   generateSSOConfigurationLink: (
     tenantId: string,
     expireDuration: number,

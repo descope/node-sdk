@@ -487,6 +487,11 @@ export type TenantSettings = {
   inactivityTimeUnit?: ExpirationUnit;
   JITDisabled?: boolean;
   ssoSetupSuiteSettings?: SSOSetupSuiteSettings;
+  /**
+   * Skip the DNS TXT record check for the domains this request adds, even when the project
+   * requires verified SSO domains. Sent only when true, and not part of the stored settings.
+   */
+  ignoreDomainVerification?: boolean;
 };
 
 /**

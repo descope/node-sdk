@@ -766,6 +766,15 @@ console.log(record.data.txtValues);
 // the domain is added to the tenant, so keep it published until then.
 const verifyRes = await descopeClient.management.tenant.verifyDomain('my-tenant-id', 'example.com');
 console.log(verifyRes.data.verified);
+
+// To skip the TXT record check for the domains a request adds, set ignoreDomainVerification in
+// tenant.configureSettings, or pass true as the last argument of sso.configureSAMLSettings,
+// sso.configureSAMLByMetadata or sso.configureOIDCSettings.
+await descopeClient.management.tenant.configureSettings('my-tenant-id', {
+  selfProvisioningDomains: [],
+  domains: ['example.com'],
+  ignoreDomainVerification: true,
+});
 ```
 
 ### Manage Families

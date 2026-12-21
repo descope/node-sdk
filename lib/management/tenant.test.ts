@@ -584,6 +584,39 @@ describe('Management Tenant', () => {
     });
   });
 
+  describe('configureSettings ignoreDomainVerification', () => {
+    const okResponse = {
+      ok: true,
+      json: () => {},
+      clone: () => ({
+        json: () => Promise.resolve(),
+      }),
+      status: 200,
+    };
+
+    it('should send ignoreDomainVerification when true', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      await management.tenant.configureSettings('test', {
+        ...mockSettings,
+        domains: ['example.com'],
+        ignoreDomainVerification: true,
+      });
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body.ignoreDomainVerification).toBe(true);
+      expect(body.domains).toEqual(['example.com']);
+    });
+
+    it('should omit ignoreDomainVerification when false', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      await management.tenant.configureSettings('test', {
+        ...mockSettings,
+        ignoreDomainVerification: false,
+      });
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body).not.toHaveProperty('ignoreDomainVerification');
+    });
+  });
+
   describe('generateSSOConfigurationLink', () => {
     it('should send the correct request and receive correct response', async () => {
       const httpResponse = {
