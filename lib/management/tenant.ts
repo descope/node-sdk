@@ -166,8 +166,8 @@ const withTenant = (httpClient: HttpClient) => ({
     ),
   /**
    * Get the DNS TXT record values that prove the tenant owns the given domain.
-   * Publishing any one of the returned values as a TXT record on the domain and then
-   * calling `verifyDomain` verifies the domain for the tenant.
+   * Publishing any one of the returned values as a TXT record on the domain lets `verifyDomain`
+   * confirm ownership. Keep the record published until the domain is added to the tenant.
    * @param tenantId The tenant ID
    * @param domain The domain to verify, e.g. example.com
    */
