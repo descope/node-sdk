@@ -9,6 +9,7 @@ import withRole from './role';
 import withGroup from './group';
 import withSSOSettings from './sso';
 import withAccessKey from './accesskey';
+import withSCIMKey from './scimkey';
 import WithFlow from './flow';
 import WithTheme from './theme';
 import WithAudit from './audit';
@@ -32,6 +33,7 @@ const withManagement = (client: HttpClient, fgaConfig?: FGAConfig) => ({
   user: withUser(client),
   project: withProject(client),
   accessKey: withAccessKey(client),
+  scimKey: withSCIMKey(client),
   tenant: withTenant(client),
   family: withFamily(client),
   ssoApplication: withSSOApplication(client),

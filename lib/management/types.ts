@@ -227,6 +227,77 @@ export type CreatedAccessKeyResponse = {
   cleartext: string;
 };
 
+/**
+ * How SCIM keys are taken out of service on rotate or revoke. `delete`, the default, removes them
+ * permanently. `deactivate` disables them reversibly, so `scimKey.activate` can restore them.
+ */
+export type SCIMKeyRevokeMode = 'delete' | 'deactivate';
+
+export type SCIMKeyCreateOptions = {
+  /** The SSO configuration the key provisions into. Omit it for the tenant's default configuration. */
+  ssoId?: string;
+  /** Defaults to a name derived from the tenant and SSO configuration. */
+  name?: string;
+  description?: string;
+  /**
+   * Epoch seconds. Omit it, or pass 0, for a key that never expires. An expired SCIM key stops the
+   * identity provider from provisioning.
+   */
+  expireTime?: number;
+  /** IPs or CIDR ranges the key may be used from. The tenant's permitted IPs apply either way. */
+  permittedIps?: string[];
+};
+
+export type SCIMKeyRotateOptions = {
+  /** The SSO configuration to rotate. Omit it for the tenant's default configuration. */
+  ssoId?: string;
+  name?: string;
+  description?: string;
+  /** Epoch seconds. Not taken from the replaced key: omit it, or pass 0, for a key that never expires. */
+  expireTime?: number;
+  /**
+   * Omit it to keep the IPs of the key being replaced, pass `[]` to give the new key no IPs of its
+   * own, or pass a list to replace them. The tenant's permitted IPs apply either way.
+   */
+  permittedIps?: string[];
+  revokeMode?: SCIMKeyRevokeMode;
+};
+
+export type SCIMKeyUpdateOptions = {
+  /** The SSO configuration the key belongs to. Omit it for the tenant's default configuration. */
+  ssoId?: string;
+  /**
+   * Epoch seconds. Omit it to keep the current expiry, pass 0 to make the key never expire, or
+   * pass a time in the future.
+   */
+  expireTime?: number;
+  /** Omit it to keep the current IPs, pass `[]` to remove them, or pass a list to replace them. */
+  permittedIps?: string[];
+};
+
+export type SCIMKeyRevokeOptions = {
+  /** The SSO configuration to revoke. Omit it for the tenant's default configuration. */
+  ssoId?: string;
+  revokeMode?: SCIMKeyRevokeMode;
+};
+
+/** A SCIM access key and the SSO configuration it provisions into */
+export type SCIMKey = {
+  key: AccessKey;
+  ssoId: string;
+};
+
+/** A created or rotated SCIM key, with its cleartext. The cleartext is returned only once. */
+export type CreatedSCIMKeyResponse = {
+  key: AccessKey;
+  /** The bearer token to configure in the identity provider. */
+  cleartext: string;
+  /** The SCIM base URL to configure in the identity provider. */
+  scimUrl: string;
+  /** The keys this call revoked, if any. */
+  revokedKeyIds?: string[];
+};
+
 /** Represents a mapping between a set of groups of users and a role that will be assigned to them */
 export type RoleMapping = {
   groups: string[];
