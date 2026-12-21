@@ -752,7 +752,7 @@ const resWithActor = await descopeClient.management.tenant.generateSSOConfigurat
 );
 console.log(resWithActor.adminSSOConfigurationLink);
 
-// Verify that a tenant owns a domain (e.g. before using it as a self provisioning domain).
+// Verify that a tenant owns a domain (e.g. before using it as an SSO domain).
 // Get the DNS TXT record values for the domain, publish any one of them as a TXT record on it,
 // then verify.
 const record = await descopeClient.management.tenant.getDomainVerificationRecord(
