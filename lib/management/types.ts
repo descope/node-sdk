@@ -27,18 +27,12 @@ export type TenantDomainVerificationRecordResponse = {
   domain: string;
   /** The values the TXT record can hold: publishing any one of them verifies the domain */
   txtValues: string[];
-  /** Whether the tenant already verified the domain */
-  verified?: boolean;
-  /** When the tenant last verified the domain, in seconds since the epoch (absent when not verified) */
-  verifiedTime?: number;
 };
 
-/** The result of a successful tenant domain verification */
+/** The result of a successful tenant domain verification check */
 export type VerifyTenantDomainResponse = {
   domain: string;
   verified: boolean;
-  /** When the domain was verified, in seconds since the epoch */
-  verifiedTime?: number;
 };
 
 /**

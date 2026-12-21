@@ -184,6 +184,9 @@ const withTenant = (httpClient: HttpClient) => ({
     ),
   /**
    * Verify the tenant owns the given domain by looking up its DNS TXT record.
+   * This is a read-only check of the current DNS state: nothing is saved. When the project requires
+   * verified SSO domains, the TXT record is checked again when the domain is added to the tenant,
+   * so keep it published until then.
    * Fails when none of the values from `getDomainVerificationRecord` is published on the domain.
    * @param tenantId The tenant ID
    * @param domain The domain to verify, e.g. example.com

@@ -728,8 +728,6 @@ describe('Management Tenant', () => {
       const record = {
         domain: 'example.com',
         txtValues: ['descope-verification=abc', 'descope-verification=def'],
-        verified: true,
-        verifiedTime: 1700000000,
       };
       const httpResponse = {
         ok: true,
@@ -760,7 +758,7 @@ describe('Management Tenant', () => {
 
   describe('verifyDomain', () => {
     it('should send the correct request and receive correct response', async () => {
-      const result = { domain: 'example.com', verified: true, verifiedTime: 1700000000 };
+      const result = { domain: 'example.com', verified: true };
       const httpResponse = {
         ok: true,
         json: () => result,

@@ -759,11 +759,13 @@ const record = await descopeClient.management.tenant.getDomainVerificationRecord
   'my-tenant-id',
   'example.com',
 );
-console.log(record.data.txtValues, record.data.verified);
+console.log(record.data.txtValues);
 
-// Fails when none of the TXT values is found on the domain
+// Checks the DNS TXT record now and saves nothing. Fails when none of the TXT values is found
+// on the domain. When the project requires verified SSO domains, the record is checked again when
+// the domain is added to the tenant, so keep it published until then.
 const verifyRes = await descopeClient.management.tenant.verifyDomain('my-tenant-id', 'example.com');
-console.log(verifyRes.data.verified, verifyRes.data.verifiedTime);
+console.log(verifyRes.data.verified);
 ```
 
 ### Manage Families
