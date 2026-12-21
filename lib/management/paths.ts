@@ -111,6 +111,8 @@ export default {
     updateDefaultRoles: '/v1/mgmt/tenant/updateDefaultRoles',
     generateSSOConfigurationLink: '/v2/mgmt/tenant/adminlinks/sso/generate',
     revokeSSOConfigurationLink: '/v1/mgmt/tenant/adminlinks/sso/revoke',
+    domainVerificationRecord: '/v1/mgmt/tenant/domain/verification/record',
+    verifyDomain: '/v1/mgmt/tenant/domain/verify',
   },
   family: {
     create: '/v1/mgmt/family/create',

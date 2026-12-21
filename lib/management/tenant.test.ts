@@ -5,7 +5,9 @@ import {
   CreateTenantResponse,
   GenerateSSOConfigurationLinkResponse,
   Tenant,
+  TenantDomainVerificationRecordResponse,
   TenantSettings,
+  VerifyTenantDomainResponse,
 } from './types';
 import { mockHttpClient, resetMockHttpClient } from './testutils';
 
@@ -582,6 +584,39 @@ describe('Management Tenant', () => {
     });
   });
 
+  describe('configureSettings ignoreDomainVerification', () => {
+    const okResponse = {
+      ok: true,
+      json: () => {},
+      clone: () => ({
+        json: () => Promise.resolve(),
+      }),
+      status: 200,
+    };
+
+    it('should send ignoreDomainVerification when true', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      await management.tenant.configureSettings('test', {
+        ...mockSettings,
+        domains: ['example.com'],
+        ignoreDomainVerification: true,
+      });
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body.ignoreDomainVerification).toBe(true);
+      expect(body.domains).toEqual(['example.com']);
+    });
+
+    it('should omit ignoreDomainVerification when false', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      await management.tenant.configureSettings('test', {
+        ...mockSettings,
+        ignoreDomainVerification: false,
+      });
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body).not.toHaveProperty('ignoreDomainVerification');
+    });
+  });
+
   describe('generateSSOConfigurationLink', () => {
     it('should send the correct request and receive correct response', async () => {
       const httpResponse = {
@@ -715,6 +750,71 @@ describe('Management Tenant', () => {
       expect(resp).toEqual({
         code: 200,
         data: {},
+        ok: true,
+        response: httpResponse,
+      });
+    });
+  });
+
+  describe('getDomainVerificationRecord', () => {
+    it('should send the correct request and receive correct response', async () => {
+      const record = {
+        domain: 'example.com',
+        txtValues: ['descope-verification=abc', 'descope-verification=def'],
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => record,
+        clone: () => ({
+          json: () => Promise.resolve(record),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<TenantDomainVerificationRecordResponse> =
+        await management.tenant.getDomainVerificationRecord('test', 'example.com');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.tenant.domainVerificationRecord, {
+        tenantId: 'test',
+        domain: 'example.com',
+      });
+
+      expect(resp).toEqual({
+        code: 200,
+        data: record,
+        ok: true,
+        response: httpResponse,
+      });
+    });
+  });
+
+  describe('verifyDomain', () => {
+    it('should send the correct request and receive correct response', async () => {
+      const result = { domain: 'example.com', verified: true };
+      const httpResponse = {
+        ok: true,
+        json: () => result,
+        clone: () => ({
+          json: () => Promise.resolve(result),
+        }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+
+      const resp: SdkResponse<VerifyTenantDomainResponse> = await management.tenant.verifyDomain(
+        'test',
+        'example.com',
+      );
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.tenant.verifyDomain, {
+        tenantId: 'test',
+        domain: 'example.com',
+      });
+
+      expect(resp).toEqual({
+        code: 200,
+        data: result,
         ok: true,
         response: httpResponse,
       });

@@ -21,6 +21,20 @@ export type GenerateSSOConfigurationLinkResponse = {
   adminSSOConfigurationLink: string;
 };
 
+/** The DNS TXT record that proves a tenant owns a domain */
+export type TenantDomainVerificationRecordResponse = {
+  /** The domain to publish the TXT record on */
+  domain: string;
+  /** The values the TXT record can hold: publishing any one of them verifies the domain */
+  txtValues: string[];
+};
+
+/** The result of a successful tenant domain verification check */
+export type VerifyTenantDomainResponse = {
+  domain: string;
+  verified: boolean;
+};
+
 /**
  * Options to create or update an OIDC application.
  *
@@ -473,6 +487,11 @@ export type TenantSettings = {
   inactivityTimeUnit?: ExpirationUnit;
   JITDisabled?: boolean;
   ssoSetupSuiteSettings?: SSOSetupSuiteSettings;
+  /**
+   * Skip the DNS TXT record check for the domains this request adds, even when the project
+   * requires verified SSO domains. Sent only when true, and not part of the stored settings.
+   */
+  ignoreDomainVerification?: boolean;
 };
 
 /**

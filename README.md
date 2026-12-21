@@ -751,6 +751,33 @@ const resWithActor = await descopeClient.management.tenant.generateSSOConfigurat
   'my-admin-actor-id', // actorId
 );
 console.log(resWithActor.adminSSOConfigurationLink);
+
+// Verify that a tenant owns a domain (e.g. before using it as an SSO domain).
+// Get the DNS TXT record values for the domain, publish any one of them as a TXT record on it,
+// then verify.
+const record = await descopeClient.management.tenant.getDomainVerificationRecord(
+  'my-tenant-id',
+  'example.com',
+);
+console.log(record.data.txtValues);
+
+// Checks the DNS TXT record now and saves nothing. Fails when none of the TXT values is found
+// on the domain. When the project requires verified SSO domains, the record is checked again when
+// the domain is added to the tenant, so keep it published until then.
+const verifyRes = await descopeClient.management.tenant.verifyDomain('my-tenant-id', 'example.com');
+console.log(verifyRes.data.verified);
+
+// To skip the TXT record check for the domains a request adds, set ignoreDomainVerification in
+// tenant.configureSettings, or pass true as the last argument of sso.configureSAMLSettings,
+// sso.configureSAMLByMetadata or sso.configureOIDCSettings.
+// Only a project-wide management key may set it: tenant-scoped keys get an error.
+// configureSettings replaces every tenant setting, so start from the current ones.
+const { data: currentSettings } = await descopeClient.management.tenant.getSettings('my-tenant-id');
+await descopeClient.management.tenant.configureSettings('my-tenant-id', {
+  ...currentSettings,
+  domains: [...(currentSettings.domains || []), 'example.com'],
+  ignoreDomainVerification: true,
+});
 ```
 
 ### Manage Families

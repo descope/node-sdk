@@ -480,6 +480,65 @@ describe('Management SSO', () => {
     );
   });
 
+  describe('ignoreDomainVerification', () => {
+    const okResponse = {
+      ok: true,
+      clone: () => ({
+        json: () => Promise.resolve(),
+      }),
+      status: 200,
+    };
+    const configure = (ignore?: boolean) => [
+      () =>
+        management.sso.configureSAMLSettings(
+          't1',
+          { idpUrl: 'https://idp.url', entityId: 'eid', idpCert: 'cert' },
+          undefined,
+          ['example.com'],
+          undefined,
+          ignore,
+        ),
+      () =>
+        management.sso.configureSAMLByMetadata(
+          't1',
+          { idpMetadataUrl: 'https://idp.url/metadata' },
+          undefined,
+          ['example.com'],
+          undefined,
+          ignore,
+        ),
+      () =>
+        management.sso.configureOIDCSettings(
+          't1',
+          { name: 'oidc', clientId: 'cid' },
+          ['example.com'],
+          undefined,
+          ignore,
+        ),
+    ];
+
+    it('should send ignoreDomainVerification when true', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      const calls = configure(true);
+      await Promise.all(calls.map((call) => call()));
+      expect(mockHttpClient.post).toHaveBeenCalledTimes(calls.length);
+      mockHttpClient.post.mock.calls.forEach(([, body]) => {
+        expect(body.ignoreDomainVerification).toBe(true);
+        expect(body.settings).not.toHaveProperty('ignoreDomainVerification');
+      });
+    });
+
+    it('should omit ignoreDomainVerification when false or not set', async () => {
+      mockHttpClient.post.mockResolvedValue(okResponse);
+      const calls = [...configure(false), ...configure()];
+      await Promise.all(calls.map((call) => call()));
+      expect(mockHttpClient.post).toHaveBeenCalledTimes(calls.length);
+      mockHttpClient.post.mock.calls.forEach(([, body]) => {
+        expect(body).not.toHaveProperty('ignoreDomainVerification');
+      });
+    });
+  });
+
   describe('configureSAMLByMetadata', () => {
     it('should send the correct request and receive correct response', async () => {
       const httpResponse = {

@@ -6,6 +6,8 @@ import {
   AttributesTypes,
   TenantSettings,
   GenerateSSOConfigurationLinkResponse,
+  TenantDomainVerificationRecordResponse,
+  VerifyTenantDomainResponse,
 } from './types';
 
 type MultipleTenantResponse = {
@@ -133,8 +135,20 @@ const withTenant = (httpClient: HttpClient) => ({
       }),
       (data) => data,
     ),
-  configureSettings: (tenantId: string, settings: TenantSettings): Promise<SdkResponse<never>> =>
-    transformResponse(httpClient.post(apiPaths.tenant.settings, { ...settings, tenantId }, {})),
+  configureSettings: (tenantId: string, settings: TenantSettings): Promise<SdkResponse<never>> => {
+    const { ignoreDomainVerification, ...rest } = settings;
+    return transformResponse(
+      httpClient.post(
+        apiPaths.tenant.settings,
+        {
+          ...rest,
+          tenantId,
+          ...(ignoreDomainVerification ? { ignoreDomainVerification: true } : {}),
+        },
+        {},
+      ),
+    );
+  },
   generateSSOConfigurationLink: (
     tenantId: string,
     expireDuration: number,
@@ -161,6 +175,41 @@ const withTenant = (httpClient: HttpClient) => ({
         { tenantId, ...(ssoId ? { ssoId } : {}) },
         {},
       ),
+    ),
+  /**
+   * Get the DNS TXT record values that prove the tenant owns the given domain.
+   * Publishing any one of the returned values as a TXT record on the domain lets `verifyDomain`
+   * confirm ownership. Keep the record published until the domain is added to the tenant.
+   * @param tenantId The tenant ID
+   * @param domain The domain to verify, e.g. example.com
+   */
+  getDomainVerificationRecord: (
+    tenantId: string,
+    domain: string,
+  ): Promise<SdkResponse<TenantDomainVerificationRecordResponse>> =>
+    transformResponse<
+      TenantDomainVerificationRecordResponse,
+      TenantDomainVerificationRecordResponse
+    >(
+      httpClient.post(apiPaths.tenant.domainVerificationRecord, { tenantId, domain }),
+      (data) => data,
+    ),
+  /**
+   * Verify the tenant owns the given domain by looking up its DNS TXT record.
+   * This is a read-only check of the current DNS state: nothing is saved. When the project requires
+   * verified SSO domains, the TXT record is checked again when the domain is added to the tenant,
+   * so keep it published until then.
+   * Fails when none of the values from `getDomainVerificationRecord` is published on the domain.
+   * @param tenantId The tenant ID
+   * @param domain The domain to verify, e.g. example.com
+   */
+  verifyDomain: (
+    tenantId: string,
+    domain: string,
+  ): Promise<SdkResponse<VerifyTenantDomainResponse>> =>
+    transformResponse<VerifyTenantDomainResponse, VerifyTenantDomainResponse>(
+      httpClient.post(apiPaths.tenant.verifyDomain, { tenantId, domain }),
+      (data) => data,
     ),
 });
 
