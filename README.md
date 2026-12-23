@@ -643,6 +643,15 @@ const jwtResponse = await descopeClient.selectTenant('tenant-id', refreshToken, 
 });
 ```
 
+To sign in to a specific application and get the tenant the user last selected in it, pass its ID as `ssoAppId` in the login options:
+
+```typescript
+import { LoginOptions } from '@descope/node-sdk';
+
+const loginOptions: LoginOptions = { ssoAppId: 'app-id' };
+await descopeClient.otp.signIn.email(loginId, loginOptions);
+```
+
 ### Logging Out
 
 You can log out a user from an active session by providing their `refreshToken` for that session.

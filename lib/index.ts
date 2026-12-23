@@ -702,6 +702,7 @@ export type { AuthenticationInfo, IDPResponse, RefreshAuthenticationInfo };
 export type {
   AccessKeyLoginOptions,
   DPoPRequest,
+  LoginOptions,
   SelectTenantOptions,
   VerifyOptions,
 } from './types';

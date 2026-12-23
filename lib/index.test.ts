@@ -10,7 +10,7 @@ import {
   importJWK,
 } from 'jose';
 import createSdk from '.';
-import { AuthenticationInfo } from './types';
+import { AuthenticationInfo, LoginOptions } from './types';
 import {
   refreshTokenCookieName,
   authorizedTenantsClaimName,
@@ -957,6 +957,25 @@ describe('sdk', () => {
             `${refreshTokenCookieName}=refreshJwt; Domain=; Max-Age=; Path=/; HttpOnly; Secure; SameSite=Strict`,
           ],
         }),
+      );
+    });
+  });
+
+  describe('loginOptions', () => {
+    it('should send the SSO application ID in the sign-in login options', async () => {
+      const spy = jest.spyOn(sdk.httpClient, 'post').mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ maskedEmail: 'a***@b.com' }),
+        clone() {
+          return this;
+        },
+      } as Response);
+      const loginOptions: LoginOptions = { ssoAppId: 'app1' };
+      await sdk.otp.signIn.email('loginId', loginOptions);
+      expect(spy).toHaveBeenCalledWith(
+        '/v1/auth/otp/signin/email',
+        { loginId: 'loginId', loginOptions: { ssoAppId: 'app1' } },
+        { token: undefined },
       );
     });
   });
