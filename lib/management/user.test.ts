@@ -3237,6 +3237,106 @@ describe('Management User', () => {
     });
   });
 
+  const mockOkResponse = (mockResponse: object) => {
+    const httpResponse = {
+      ok: true,
+      json: () => mockResponse,
+      clone: () => ({
+        json: () => Promise.resolve(mockResponse),
+      }),
+      status: 200,
+    };
+    mockHttpClient.post.mockResolvedValue(httpResponse);
+    return httpResponse;
+  };
+
+  describe('listLastTenants', () => {
+    it('should send the correct request and receive correct response', async () => {
+      const httpResponse = mockOkResponse({
+        lastTenants: [
+          { appId: 'app1', tenantId: 't1', modifiedTime: 1700000000 },
+          { appId: 'app2', tenantId: 't2', modifiedTime: '1700000060' },
+        ],
+      });
+
+      const resp = await management.user.listLastTenants('some-id');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.user.listLastTenants, {
+        loginId: 'some-id',
+      });
+      expect(apiPaths.user.listLastTenants).toBe('/v1/mgmt/user/lasttenants/list');
+      expect(resp).toEqual({
+        code: 200,
+        data: [
+          { appId: 'app1', tenantId: 't1', modifiedTime: 1700000000 },
+          { appId: 'app2', tenantId: 't2', modifiedTime: 1700000060 },
+        ],
+        ok: true,
+        response: httpResponse,
+      });
+    });
+
+    it('should return an empty array when the user has no values', async () => {
+      mockOkResponse({});
+
+      const resp = await management.user.listLastTenants('some-id');
+
+      expect(resp.data).toEqual([]);
+    });
+  });
+
+  describe('setLastTenant', () => {
+    it('should send the correct request and receive correct response', async () => {
+      const httpResponse = mockOkResponse({});
+
+      const resp = await management.user.setLastTenant('some-id', 'app1', 't1');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.user.setLastTenant, {
+        loginId: 'some-id',
+        appId: 'app1',
+        tenantId: 't1',
+      });
+      expect(apiPaths.user.setLastTenant).toBe('/v1/mgmt/user/lasttenant/set');
+      expect(resp).toEqual({
+        code: 200,
+        data: {},
+        ok: true,
+        response: httpResponse,
+      });
+    });
+  });
+
+  describe('deleteLastTenant', () => {
+    it('should send the correct request and receive correct response', async () => {
+      const httpResponse = mockOkResponse({});
+
+      const resp = await management.user.deleteLastTenant('some-id', 'app1');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.user.deleteLastTenant, {
+        loginId: 'some-id',
+        appId: 'app1',
+      });
+      expect(apiPaths.user.deleteLastTenant).toBe('/v1/mgmt/user/lasttenant/delete');
+      expect(resp).toEqual({
+        code: 200,
+        data: {},
+        ok: true,
+        response: httpResponse,
+      });
+    });
+
+    it('should delete the values for all applications when no app ID is given', async () => {
+      mockOkResponse({});
+
+      await management.user.deleteLastTenant('some-id');
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.user.deleteLastTenant, {
+        loginId: 'some-id',
+        appId: '',
+      });
+    });
+  });
+
   describe('listTrustedDevices', () => {
     it('should send the correct request and receive correct response', async () => {
       const devices = [{ id: 'd1', name: 'device', deviceType: 'mobile' }];

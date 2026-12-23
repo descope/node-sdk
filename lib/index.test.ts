@@ -921,6 +921,46 @@ describe('sdk', () => {
     });
   });
 
+  describe('selectTenant', () => {
+    const mockPost = () =>
+      jest.spyOn(sdk.httpClient, 'post').mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ sessionJwt: 'sessionJwt', refreshJwt: 'refreshJwt' }),
+        clone() {
+          return this;
+        },
+      } as Response);
+
+    it('should send only the tenant when no options are given', async () => {
+      const spy = mockPost();
+      await sdk.selectTenant('t1', 'refresh');
+      expect(spy).toHaveBeenCalledWith(
+        '/v1/auth/tenant/select',
+        { tenant: 't1' },
+        { token: 'refresh' },
+      );
+    });
+
+    it('should send the SSO application ID when given', async () => {
+      const spy = mockPost();
+      const resp = await sdk.selectTenant('t1', 'refresh', { ssoAppId: 'app1' });
+      expect(spy).toHaveBeenCalledWith(
+        '/v1/auth/tenant/select',
+        { tenant: 't1', ssoAppId: 'app1' },
+        { token: 'refresh' },
+      );
+      expect(resp.ok).toBe(true);
+      expect(resp.data).toEqual(
+        expect.objectContaining({
+          sessionJwt: 'sessionJwt',
+          cookies: [
+            `${refreshTokenCookieName}=refreshJwt; Domain=; Max-Age=; Path=/; HttpOnly; Secure; SameSite=Strict`,
+          ],
+        }),
+      );
+    });
+  });
+
   describe('withCookies', () => {
     describe('when no cookie', () => {
       const paths = [

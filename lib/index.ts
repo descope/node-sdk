@@ -5,6 +5,7 @@ import createSdk, {
   wrapWith,
   createHttpClient,
   RequestConfig,
+  transformResponse,
 } from '@descope/core-js-sdk';
 import { JWK, JWTHeaderParameters, base64url, errors, importJWK, jwtVerify } from 'jose';
 import {
@@ -30,6 +31,7 @@ import {
   DPoPRequest,
   IDPResponse,
   RefreshAuthenticationInfo,
+  SelectTenantOptions,
   VerifyOptions,
 } from './types';
 import descopeErrors from './errors';
@@ -303,6 +305,28 @@ const nodeSdk = ({
     // Overrides core-sdk refresh, because the core-sdk exposes queryParams, which is for internal use only
     refresh: async (token?: string, externalToken?: string) =>
       coreSdk.refresh(token, undefined, externalToken),
+
+    /**
+     * Selects the tenant on which the user is currently authenticated, by adding a dedicated claim to the JWTs.
+     * Overrides core-sdk selectTenant, to allow passing the application the selection is remembered for.
+     * @param tenantId The tenant to select
+     * @param token The refresh token
+     * @param options Optional options, see SelectTenantOptions
+     */
+    selectTenant: async (
+      tenantId: string,
+      token?: string,
+      options?: SelectTenantOptions,
+    ): Promise<SdkResponse<CoreJWTResponse>> => {
+      if (!options?.ssoAppId) return coreSdk.selectTenant(tenantId, token);
+      return transformResponse<CoreJWTResponse>(
+        coreSdk.httpClient.post(
+          '/v1/auth/tenant/select',
+          { tenant: tenantId, ssoAppId: options.ssoAppId },
+          { token },
+        ),
+      );
+    },
 
     /**
      * Provides various APIs for managing a Descope project programmatically. A management key must
@@ -675,7 +699,12 @@ export type {
   SdkResponse,
 } from '@descope/core-js-sdk';
 export type { AuthenticationInfo, IDPResponse, RefreshAuthenticationInfo };
-export type { AccessKeyLoginOptions, DPoPRequest, VerifyOptions } from './types';
+export type {
+  AccessKeyLoginOptions,
+  DPoPRequest,
+  SelectTenantOptions,
+  VerifyOptions,
+} from './types';
 export * from './management/types';
 export type { PatchUserOptions } from './management/user';
 export type { PatchTenantOptions } from './management/tenant';

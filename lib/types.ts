@@ -60,6 +60,15 @@ export type AccessKeyLoginOptions = CoreAccessKeyLoginOptions & {
   resource?: string;
 };
 
+/** Options for selecting a tenant */
+export type SelectTenantOptions = {
+  /**
+   * The application the selection is remembered for when the project's restoreLastTenant
+   * setting is on. Defaults to the application the session signed in to.
+   */
+  ssoAppId?: string;
+};
+
 /** Descope core SDK type */
 export type CreateCoreSdk = typeof createSdk;
 export type CoreSdkConfig = Head<Parameters<CreateCoreSdk>>;

@@ -2031,6 +2031,18 @@ export type UserPasskey = {
   createdTime?: number;
 };
 
+/**
+ * The tenant a user last selected in an application. When the project's restoreLastTenant
+ * setting is on, this tenant is selected again at the user's next sign-in to that application
+ * when no tenant is specified.
+ */
+export type UserLastTenant = {
+  appId: string;
+  tenantId: string;
+  /** The time the value was last modified, in seconds since the epoch */
+  modifiedTime: number;
+};
+
 /** A trusted device associated with a user. */
 export type UserTrustedDevice = {
   id?: string;
