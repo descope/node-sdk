@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.2.0](https://github.com/descope/node-sdk/compare/v3.1.0...v3.2.0) (2026-12-23)
+
+
+### Features
+
+* **license:** send x-descope-fga-license header on FGA requests ([#853](https://github.com/descope/node-sdk/issues/853)) ([596be88](https://github.com/descope/node-sdk/commit/596be8810308e29c16c5e3f69ab5e4676bfd6641))
+* **mgmt:** add SCIM key management with expiry and permitted IPs ([#856](https://github.com/descope/node-sdk/issues/856)) ([3c08e58](https://github.com/descope/node-sdk/commit/3c08e58e4d45633eb497ac43f30ace594417d79b))
+* **mgmt:** support resource-scoped access keys ([#852](https://github.com/descope/node-sdk/issues/852)) ([0fd3c3c](https://github.com/descope/node-sdk/commit/0fd3c3c171bd74ea051cd045f90cb9d37701e8b4))
+* **tenant:** add domain verification management functions ([#857](https://github.com/descope/node-sdk/issues/857)) ([fdbaf21](https://github.com/descope/node-sdk/commit/fdbaf217a22123cd98748038eba2f7f199599040))
+
 ## [3.1.0](https://github.com/descope/node-sdk/compare/v3.0.0...v3.1.0) (2026-12-06)
 
 
