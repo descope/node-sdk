@@ -74,7 +74,7 @@ export type LoginOptions = CoreLoginOptions & {
 export type SelectTenantOptions = {
   /**
    * The application the selection is remembered for when the project's restoreLastTenant
-   * setting is on. Defaults to the application the session signed in to.
+   * setting is on. Without it, the selection is not remembered.
    */
   ssoAppId?: string;
 };
