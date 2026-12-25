@@ -24,6 +24,7 @@ import {
   UserOptions,
   UserSearchResponse,
   UserPasskey,
+  UserLastTenant,
   UserTrustedDevice,
   UserImportResponse,
   SingleUserResponse,
@@ -1371,6 +1372,47 @@ const withUser = (httpClient: HttpClient) => {
       transformResponse<{ passkeys: UserPasskey[] }, UserPasskey[]>(
         httpClient.post(apiPaths.user.listPasskeys, { loginId }),
         (data) => data.passkeys,
+      ),
+
+    /**
+     * List the tenant the user with the given login ID or user ID last selected in each application.
+     * @param loginId The login ID or user ID of the user
+     * @returns An array of UserLastTenant, one per application
+     */
+    listLastTenants: (loginId: string): Promise<SdkResponse<UserLastTenant[]>> =>
+      transformResponse<{ lastTenants?: UserLastTenant[] }, UserLastTenant[]>(
+        httpClient.post(apiPaths.user.listLastTenants, { loginId }),
+        (data) =>
+          (data.lastTenants || []).map((t) => ({ ...t, modifiedTime: Number(t.modifiedTime) })),
+      ),
+
+    /**
+     * Set the tenant the user with the given login ID or user ID last selected in the given application.
+     * The user must be a member of the tenant. The value is stored even when the project's
+     * restoreLastTenant setting is off.
+     * @param loginId The login ID or user ID of the user
+     * @param appId The application ID
+     * @param tenantId The tenant ID
+     */
+    setLastTenant: (
+      loginId: string,
+      appId: string,
+      tenantId: string,
+    ): Promise<SdkResponse<never>> =>
+      transformResponse<never>(
+        httpClient.post(apiPaths.user.setLastTenant, { loginId, appId, tenantId }),
+        (data) => data,
+      ),
+
+    /**
+     * Delete the tenant the user with the given login ID or user ID last selected in the given application.
+     * @param loginId The login ID or user ID of the user
+     * @param appId The application ID. Omit it to delete the user's values for all applications
+     */
+    deleteLastTenant: (loginId: string, appId?: string): Promise<SdkResponse<never>> =>
+      transformResponse<never>(
+        httpClient.post(apiPaths.user.deleteLastTenant, { loginId, appId: appId || '' }),
+        (data) => data,
       ),
 
     /**

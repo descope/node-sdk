@@ -43,7 +43,8 @@ Once you've created a `descopeClient`, you can use that to work with the followi
 7. [Passwords](#passwords)
 8. [Session Validation](#session-validation)
 9. [Roles & Permission Validation](#roles--permission-validation)
-10. [Logging Out](#logging-out)
+10. [Tenant Selection](#tenant-selection)
+11. [Logging Out](#logging-out)
 
 ## Management Functions
 
@@ -623,6 +624,34 @@ const matchedPermissions = descopeClient.getMatchedPermissions(authInfo, [
 ]);
 ```
 
+### Tenant Selection
+
+For a user that has permissions to multiple tenants, you can set a specific tenant as the current selected one.
+This will add an extra attribute to the refresh JWT and the session JWT with the selected tenant ID.
+
+```typescript
+const jwtResponse = await descopeClient.selectTenant('tenant-id', refreshToken);
+```
+
+When the project's `restoreLastTenant` setting is on and the selection names an application, the selected tenant is
+remembered for that application, and selected again at the user's next sign-in to it when no tenant is specified.
+To name the application, pass its ID in the options:
+
+```typescript
+const jwtResponse = await descopeClient.selectTenant('tenant-id', refreshToken, {
+  ssoAppId: 'app-id',
+});
+```
+
+To sign in to a specific application and get the tenant the user last selected in it, pass its ID as `ssoAppId` in the login options:
+
+```typescript
+import { LoginOptions } from '@descope/node-sdk';
+
+const loginOptions: LoginOptions = { ssoAppId: 'app-id' };
+await descopeClient.otp.signIn.email(loginId, loginOptions);
+```
+
 ### Logging Out
 
 You can log out a user from an active session by providing their `refreshToken` for that session.
@@ -1122,6 +1151,26 @@ const usersHistoryRes = await descopeClient.management.user.history(userIds);
 usersHistoryRes.forEach((userHistory) => {
   // do something
 });
+```
+
+#### Manage the Last Selected Tenant
+
+You can manage the tenant a user last selected in each application. When the project's `restoreLastTenant`
+setting is on, that tenant is selected again at the user's next sign-in to the application when no tenant is specified.
+
+```typescript
+// List the tenant the user last selected in each application
+const lastTenantsRes = await descopeClient.management.user.listLastTenants('desmond@descope.com');
+lastTenantsRes.data.forEach(({ appId, tenantId, modifiedTime }) => {
+  // do something
+});
+
+// Set the tenant the user last selected in an application (the user must be a member of the tenant)
+await descopeClient.management.user.setLastTenant('desmond@descope.com', 'app-id', 'tenant-id');
+
+// Delete the value for an application, or omit the application ID to delete the values for all applications
+await descopeClient.management.user.deleteLastTenant('desmond@descope.com', 'app-id');
+await descopeClient.management.user.deleteLastTenant('desmond@descope.com');
 ```
 
 #### Set or Expire User Password

@@ -1,6 +1,7 @@
 import createSdk, {
   AccessKeyLoginOptions as CoreAccessKeyLoginOptions,
   DeliveryMethod,
+  LoginOptions as CoreLoginOptions,
 } from '@descope/core-js-sdk';
 
 type Head<T extends ReadonlyArray<any>> = T extends readonly [] ? never : T[0];
@@ -58,6 +59,24 @@ export type AccessKeyLoginOptions = CoreAccessKeyLoginOptions & {
    * The token audience is the resource's URIs either way.
    */
   resource?: string;
+};
+
+/** Login options to be added to the different authentication methods */
+export type LoginOptions = CoreLoginOptions & {
+  /**
+   * The ID of the federated application the user signs in to. When the project's restoreLastTenant
+   * setting is on, the session gets the tenant the user last selected in that application.
+   */
+  ssoAppId?: string;
+};
+
+/** Options for selecting a tenant */
+export type SelectTenantOptions = {
+  /**
+   * The application the selection is remembered for when the project's restoreLastTenant
+   * setting is on. Without it, the selection is not remembered.
+   */
+  ssoAppId?: string;
 };
 
 /** Descope core SDK type */
