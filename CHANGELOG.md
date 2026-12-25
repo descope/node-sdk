@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/descope/node-sdk/compare/v3.2.0...v3.3.0) (2026-12-25)
+
+
+### Features
+
+* manage the tenant a user last selected per application ([#859](https://github.com/descope/node-sdk/issues/859)) ([8ae6623](https://github.com/descope/node-sdk/commit/8ae662348d5bb09cd7969b88ad4d13f923b77c1a))
+
 ## [3.2.0](https://github.com/descope/node-sdk/compare/v3.1.0...v3.2.0) (2026-12-23)
 
 
