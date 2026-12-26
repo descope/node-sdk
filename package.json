@@ -103,7 +103,7 @@
   },
   "dependencies": {
     "@descope/core-js-sdk": "^2.75.0",
-    "jose": "6.2.19",
+    "jose": "6.3.0",
     "tslib": "^2.0.0"
   },
   "overrides": {
