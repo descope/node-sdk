@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.4.0](https://github.com/descope/node-sdk/compare/v3.3.0...v3.4.0) (2026-12-27)
+
+
+### Features
+
+* search users by their status in a tenant ([#862](https://github.com/descope/node-sdk/issues/862)) ([fd63524](https://github.com/descope/node-sdk/commit/fd6352413ed6dae5165aa26ea45ef4813e806376))
+
+
+### Bug Fixes
+
+* **deps:** update dependency jose to v6.3.0 ([#675](https://github.com/descope/node-sdk/issues/675)) ([8f36cf8](https://github.com/descope/node-sdk/commit/8f36cf818cd691eac1d325e94fca828366c52ac1))
+
 ## [3.3.0](https://github.com/descope/node-sdk/compare/v3.2.0...v3.3.0) (2026-12-25)
 
 
