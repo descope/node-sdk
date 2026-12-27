@@ -77,6 +77,9 @@ type SearchRequest = {
   // Users currently temporarily locked (tempLockExpiration, unix seconds, greater than now) with one of
   // these lock reasons: 'password' | 'recovery_codes' | 'security_questions' (TOTP has no temporary lock)
   tempLockReasons?: string[];
+  // Match statuses, and sorting by status, by each user's status in this tenant instead of the project status.
+  // Does not filter by tenant: also set tenantIds to return only the tenant's users
+  statusTenantId?: string;
 };
 
 type LogoutSessionRangeResponse = {
