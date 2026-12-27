@@ -1128,6 +1128,14 @@ usersRes.data.users.forEach((user) => {
   // do something
 });
 
+// Search the users disabled in a tenant: statusTenantId matches each user's status in that tenant
+// instead of the project status
+const disabledInTenant = await descopeClient.management.user.search({
+  tenantIds: ['tenant-ID'],
+  statuses: ['disabled'],
+  statusTenantId: 'tenant-ID',
+});
+
 await descopeClient.management.user.logoutUser('my-custom-id');
 
 await descopeClient.management.user.logoutUserByUserId('<user-ID>');

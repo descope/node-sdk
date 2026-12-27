@@ -1586,6 +1586,7 @@ describe('Management User', () => {
         tenantRoleNames: { tenant2: { values: ['admin', 'user'] } },
         lockReasons: ['password', 'totp'],
         tempLockReasons: ['recovery_codes'],
+        statusTenantId: 't1',
       });
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.user.search, {
@@ -1605,6 +1606,7 @@ describe('Management User', () => {
         tenantRoleNames: { tenant2: { values: ['admin', 'user'] } },
         lockReasons: ['password', 'totp'],
         tempLockReasons: ['recovery_codes'],
+        statusTenantId: 't1',
       });
 
       expect(resp).toEqual({
