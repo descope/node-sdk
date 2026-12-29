@@ -201,6 +201,8 @@ export type AccessKey = {
   permittedIps?: string[];
   /** The resource the key is bound to. Absent for a key that is not bound to a resource. */
   resource?: AccessKeyResource;
+  /** When the key was last used, in epoch seconds. It can be behind by about 15 minutes. Absent or 0 when no use was recorded. */
+  lastUsedTime?: number;
 };
 
 /**

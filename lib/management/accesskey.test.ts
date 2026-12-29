@@ -10,6 +10,7 @@ const mockAccessKeyResponse = {
   id: 'ak1',
   name: 'foo',
   description: '123ab',
+  lastUsedTime: 1798452611,
 };
 
 const mockMgmtAccessKeyResponse = {
