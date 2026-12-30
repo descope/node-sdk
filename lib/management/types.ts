@@ -764,15 +764,82 @@ export type RoleSearchOptions = {
 export type Group = {
   id: string;
   display: string;
+  /** Set when loading groups. The functions that change a custom group return it without members. */
   members?: GroupMember[];
-  /** Origin of the group: "scim" (default) or "jit" (SSO SAML/OIDC assertion groups). */
+  /**
+   * Origin of the group: "scim" (default), "jit" (SSO SAML/OIDC assertion groups) or "custom"
+   * (a group managed through Descope, which identity providers never change).
+   */
   source?: string;
   /**
    * The SSO configuration the group came from (the ssoId bound to the SCIM token that created it,
    * or the SSO configuration used at the JIT login that persisted it). Groups from the tenant's
-   * default SSO configuration report the reserved id "default_ssoid".
+   * default SSO configuration report the reserved id "default_ssoid". Empty for custom groups.
    */
   ssoId?: string;
+  /** Description of the group. Only set on custom groups. */
+  description?: string;
+  /** Names of the roles the group's members get in the group's tenant. Only set on custom groups. */
+  roleNames?: string[];
+  /** FGA relations mapped to the group. Only set on custom groups. */
+  fgaRelations?: XAAFGAGroupMappingRelation[];
+};
+
+/** Optional values for creating a custom group. */
+export type GroupCreateOptions = {
+  /** Up to 1,024 characters. */
+  description?: string;
+  /**
+   * Names of project-level roles or roles of the group's tenant. The group's members get them in
+   * that tenant.
+   */
+  roleNames?: string[];
+  /** User IDs of the initial members. Every member must already be a member of the tenant. */
+  userIds?: string[];
+  /** Login IDs of the initial members. Every member must already be a member of the tenant. */
+  loginIds?: string[];
+  fgaRelations?: XAAFGAGroupMappingRelation[];
+};
+
+/**
+ * The values a custom group update replaces the current ones with. An omitted value is cleared, so
+ * pass the current value to keep it.
+ */
+export type GroupUpdateOptions = {
+  /** Up to 1,024 characters. */
+  description?: string;
+  /** Names of project-level roles or roles of the group's tenant. */
+  roleNames?: string[];
+  fgaRelations?: XAAFGAGroupMappingRelation[];
+};
+
+/**
+ * A custom group to import: created, or updated additively when the tenant already has a custom
+ * group with that name.
+ */
+export type GroupImportRequest = {
+  tenantId: string;
+  name: string;
+  /** Replaces the description of an existing group only when it is not empty. */
+  description?: string;
+  /** Added to the roles of an existing group. */
+  roleNames?: string[];
+  /** Added to the members of an existing group. */
+  userIds?: string[];
+  /** Added to the members of an existing group. */
+  loginIds?: string[];
+};
+
+/** The outcome of one imported group. Results come in the order of the imported groups. */
+export type GroupImportResult = {
+  tenantId: string;
+  name: string;
+  /** The ID of the created or updated group. Not set when the group failed. */
+  groupId?: string;
+  /** True when the group was created, false when an existing group was updated. */
+  created?: boolean;
+  /** Why this group failed. Empty when it succeeded. */
+  failure?: string;
 };
 
 /** Represents a group member. It has loginId, userId and display. */

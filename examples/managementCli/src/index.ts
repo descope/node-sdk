@@ -952,6 +952,126 @@ program
     handleSdkRes(await sdk.management.group.loadAllGroupMembers(tenantId, groupId));
   });
 
+// group-create
+program
+  .command('group-create')
+  .description('Create a new custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<name>', 'Group name')
+  .option('-d, --description <description>', 'Group description')
+  .option('--roles <items>', 'Role names', (val) => val?.split(','))
+  .option('--user-ids <items>', 'User IDs', (val) => val?.split(','))
+  .option('--login-ids <items>', 'Login IDs', (val) => val?.split(','))
+  .action(async (tenantId, name, options) => {
+    handleSdkRes(
+      await sdk.management.group.create(tenantId, name, {
+        description: options.description,
+        roleNames: options.roles,
+        userIds: options.userIds,
+        loginIds: options.loginIds,
+      }),
+    );
+  });
+
+// group-update
+program
+  .command('group-update')
+  .description(
+    'Update a custom group: replaces its name, description and roles, and clears its FGA relations',
+  )
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .argument('<name>', 'Group name')
+  .option('-d, --description <description>', 'Group description')
+  .option('--roles <items>', 'Role names', (val) => val?.split(','))
+  .action(async (tenantId, groupId, name, options) => {
+    handleSdkRes(
+      await sdk.management.group.update(tenantId, groupId, name, {
+        description: options.description,
+        roleNames: options.roles,
+      }),
+    );
+  });
+
+// group-delete
+program
+  .command('group-delete')
+  .description('Delete a custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .action(async (tenantId, groupId) => {
+    handleSdkRes(await sdk.management.group.delete(tenantId, groupId));
+  });
+
+// group-add-members
+program
+  .command('group-add-members')
+  .description('Add members to a custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .option('--user-ids <items>', 'User IDs', (val) => val?.split(','))
+  .option('--login-ids <items>', 'Login IDs', (val) => val?.split(','))
+  .action(async (tenantId, groupId, options) => {
+    handleSdkRes(
+      await sdk.management.group.addMembers(tenantId, groupId, options.userIds, options.loginIds),
+    );
+  });
+
+// group-remove-members
+program
+  .command('group-remove-members')
+  .description('Remove members from a custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .option('--user-ids <items>', 'User IDs', (val) => val?.split(','))
+  .option('--login-ids <items>', 'Login IDs', (val) => val?.split(','))
+  .action(async (tenantId, groupId, options) => {
+    handleSdkRes(
+      await sdk.management.group.removeMembers(
+        tenantId,
+        groupId,
+        options.userIds,
+        options.loginIds,
+      ),
+    );
+  });
+
+// group-add-roles
+program
+  .command('group-add-roles')
+  .description('Add roles to a custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .argument('<roles>', 'Role names', (val) => val?.split(','))
+  .action(async (tenantId, groupId, roles) => {
+    handleSdkRes(await sdk.management.group.addRoles(tenantId, groupId, roles));
+  });
+
+// group-remove-roles
+program
+  .command('group-remove-roles')
+  .description('Remove roles from a custom group')
+  .argument('<tenant-id>', 'Tenant ID')
+  .argument('<group-id>', 'Group ID')
+  .argument('<roles>', 'Role names', (val) => val?.split(','))
+  .action(async (tenantId, groupId, roles) => {
+    handleSdkRes(await sdk.management.group.removeRoles(tenantId, groupId, roles));
+  });
+
+// group-import
+program
+  .command('group-import')
+  .description('Import custom groups from a JSON file')
+  .argument('<file>', 'Path to the JSON file containing the groups to import')
+  .action(async (file) => {
+    try {
+      const groups = JSON.parse(readFileSync(file, 'utf-8'));
+      handleSdkRes(await sdk.management.group.importGroups(groups));
+    } catch (error) {
+      console.error('Error reading or parsing file:', error);
+    }
+  });
+
 // *** Permission commands ***
 
 // permission-create

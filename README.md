@@ -73,18 +73,19 @@ Then, you can use that to work with the following functions:
 6. [Manage Permissions](#manage-permissions)
 7. [Manage Roles](#manage-roles)
 8. [Query SSO Groups](#query-sso-groups)
-9. [Manage Flows](#manage-flows)
-10. [Manage JWTs](#manage-jwts)
-11. [Impersonate](#impersonate)
-12. [Embedded Links](#embedded-links)
-13. [Audit](#audit)
-14. [Manage FGA (Fine-grained Authorization)](#manage-fga-fine-grained-authorization)
-15. [Manage Project](#manage-project)
-16. [Manage SSO applications](#manage-sso-applications)
-17. [Manage Management Keys](#manage-management-keys)
-18. [Manage Descopers](#manage-descopers)
-19. [Manage Engines](#manage-engines)
-20. [Manage SCIM Keys](#manage-scim-keys)
+9. [Manage Custom Groups](#manage-custom-groups)
+10. [Manage Flows](#manage-flows)
+11. [Manage JWTs](#manage-jwts)
+12. [Impersonate](#impersonate)
+13. [Embedded Links](#embedded-links)
+14. [Audit](#audit)
+15. [Manage FGA (Fine-grained Authorization)](#manage-fga-fine-grained-authorization)
+16. [Manage Project](#manage-project)
+17. [Manage SSO applications](#manage-sso-applications)
+18. [Manage Management Keys](#manage-management-keys)
+19. [Manage Descopers](#manage-descopers)
+20. [Manage Engines](#manage-engines)
+21. [Manage SCIM Keys](#manage-scim-keys)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1655,6 +1656,75 @@ const groupsRes = descopeClient.management.group.loadAllGroupMembers('tenant-id'
 groupsRes.data.forEach((group) => {
   // do something
 });
+```
+
+### Manage Custom Groups
+
+Custom groups are tenant groups that are managed only through Descope. Identity providers (SCIM, SSO) never change them. The members of a custom group get the group's roles in the group's tenant.
+
+The queries in [Query SSO Groups](#query-sso-groups) also return custom groups, with `source` set to `custom`, unless you filter by an SSO configuration id. The functions below work on custom groups only, and fail for a group that came from an identity provider.
+
+You can create, update, delete or import custom groups, and change their members and roles:
+
+```typescript
+const tenantId = 'tenant-id';
+
+// Create a custom group. Only the tenant ID and the name are required.
+// The name must be unique among the custom groups of the tenant.
+// Roles are given by name, and must be project-level roles or roles of the same tenant.
+// Members are given by user IDs and/or login IDs, and must already be members of the tenant.
+const createRes = await descopeClient.management.group.create(tenantId, 'Engineering', {
+  description: 'Optional description to briefly explain what this group is for.',
+  roleNames: ['Editor'],
+  userIds: ['user-id-1'],
+  loginIds: ['login-id-2'],
+  fgaRelations: [{ resource: 'doc1', relationDefinition: 'viewer', namespace: 'doc' }],
+});
+// The group is returned without its members, and with its name in `display`.
+const groupId = createRes.data.id;
+
+// Update will override the name, description, roles and FGA relations as is. Use carefully.
+// An option you leave out is cleared, so pass the current value to keep it.
+// Update does not change the members of the group.
+await descopeClient.management.group.update(tenantId, groupId, 'Engineering Team', {
+  description: 'A revised description',
+  roleNames: ['Editor', 'Viewer'],
+  fgaRelations: [{ resource: 'doc1', relationDefinition: 'viewer', namespace: 'doc' }],
+});
+
+// Add members by user IDs and/or login IDs. Adding an existing member is not an error.
+// A call takes up to 1,000 members, so fill a bigger group with several calls.
+await descopeClient.management.group.addMembers(tenantId, groupId, ['user-id-3'], ['login-id-4']);
+
+// Remove members by user IDs and/or login IDs. Removing a user who is not a member is not an error.
+await descopeClient.management.group.removeMembers(tenantId, groupId, ['user-id-1']);
+
+// Add roles to the group. Adding a role the group already has is not an error.
+await descopeClient.management.group.addRoles(tenantId, groupId, ['Auditor']);
+
+// Remove roles from the group. Removing a role the group does not have is not an error.
+await descopeClient.management.group.removeRoles(tenantId, groupId, ['Viewer']);
+
+// Import up to 100 custom groups in one call.
+// A group whose name already exists in its tenant is updated additively: a non-empty description
+// replaces the current one, roles and members are added, and nothing is removed.
+// Otherwise the group is created, so running the same import again does not create duplicates.
+const importRes = await descopeClient.management.group.importGroups([
+  { tenantId, name: 'Engineering', roleNames: ['Editor'], loginIds: ['login-id-1'] },
+  { tenantId, name: 'Support', description: 'The support team', userIds: ['user-id-2'] },
+]);
+// There is one result per group, in the same order. One failed group does not fail the others.
+importRes.data.forEach((result) => {
+  if (result.failure) {
+    // this group failed, result.failure says why
+  } else {
+    // result.groupId is the group, result.created is false when an existing group was updated
+  }
+});
+
+// Group deletion cannot be undone. Use carefully.
+// It also deletes the group's members and mappings. Members lose the roles they only had through the group.
+await descopeClient.management.group.delete(tenantId, groupId);
 ```
 
 ### Manage Flows

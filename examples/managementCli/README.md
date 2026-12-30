@@ -167,6 +167,30 @@ $ npm run start -- group-all-for-member [--user-ids <user-id-1> <user-id-2> <use
 # Load all group's members by the given group id
 $ npm run start -- group-members <tenant-id> <group-id>
 
+# Create a custom group
+$ npm run start -- group-create <tenant-id> <group-name> [--description <description>] [--roles <role-1>,<role-2>] [--user-ids <user-id-1>,<user-id-2>] [--login-ids <login-id-1>,<login-id-2>]
+
+# Update a custom group (replaces its name, description and roles, and clears its FGA relations)
+$ npm run start -- group-update <tenant-id> <group-id> <group-name> [--description <description>] [--roles <role-1>,<role-2>]
+
+# Delete a custom group
+$ npm run start -- group-delete <tenant-id> <group-id>
+
+# Add members to a custom group
+$ npm run start -- group-add-members <tenant-id> <group-id> [--user-ids <user-id-1>,<user-id-2>] [--login-ids <login-id-1>,<login-id-2>]
+
+# Remove members from a custom group
+$ npm run start -- group-remove-members <tenant-id> <group-id> [--user-ids <user-id-1>,<user-id-2>] [--login-ids <login-id-1>,<login-id-2>]
+
+# Add roles to a custom group
+$ npm run start -- group-add-roles <tenant-id> <group-id> <role-1>,<role-2>
+
+# Remove roles from a custom group
+$ npm run start -- group-remove-roles <tenant-id> <group-id> <role-1>,<role-2>
+
+# Import custom groups from a JSON file
+$ npm run start -- group-import <file>
+
 
 ## Permissions
 
