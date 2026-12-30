@@ -915,7 +915,7 @@ await descopeClient.management.password.configureSettings('my-tenant-id', {
   lowercase: true,
   uppercase: false,
   number: true,
-  nonAlphaNumeric: false,
+  nonAlphanumeric: false,
 });
 ```
 
@@ -1621,7 +1621,7 @@ rolesRes.data.forEach((role) => {
 // Search roles
 const rolesRes = await descopeClient.management.role.search({
   tenantIds: ['t1', 't2'],
-  roleNames: ['role1'],
+  roleNames: ['role1'], // or roleIds, to search by role ID
 });
 rolesRes.data.forEach((role) => {
   // do something

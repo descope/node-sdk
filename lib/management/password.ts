@@ -10,8 +10,19 @@ const withPassword = (httpClient: HttpClient) => ({
       }),
       (data) => data,
     ),
-  configureSettings: (tenantId: string, settings: PasswordSettings): Promise<SdkResponse<never>> =>
-    transformResponse(httpClient.post(apiPaths.password.settings, { ...settings, tenantId })),
+  configureSettings: (
+    tenantId: string,
+    settings: PasswordSettings,
+  ): Promise<SdkResponse<never>> => {
+    const { nonAlphaNumeric, ...rest } = settings;
+    return transformResponse(
+      httpClient.post(apiPaths.password.settings, {
+        ...rest,
+        nonAlphanumeric: nonAlphaNumeric ?? settings.nonAlphanumeric,
+        tenantId,
+      }),
+    );
+  },
 });
 
 export default withPassword;

@@ -18,7 +18,7 @@ const mockPasswordSettings: PasswordSettings = {
   lowercase: true,
   uppercase: false,
   number: true,
-  nonAlphaNumeric: false,
+  nonAlphanumeric: true,
 };
 
 describe('Management Password', () => {
@@ -82,6 +82,26 @@ describe('Management Password', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+
+    it('should send the deprecated nonAlphaNumeric under the name the API accepts', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => {},
+        clone: () => ({ json: () => Promise.resolve() }),
+        status: 200,
+      });
+
+      // settings as loaded from the API, changed through the deprecated field
+      await management.password.configureSettings('test', {
+        ...mockPasswordSettings,
+        nonAlphanumeric: false,
+        nonAlphaNumeric: true,
+      });
+
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body).toEqual({ ...mockPasswordSettings, nonAlphanumeric: true, tenantId: 'test' });
+      expect(body).not.toHaveProperty('nonAlphaNumeric');
     });
   });
 });

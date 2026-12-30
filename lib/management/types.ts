@@ -35,6 +35,19 @@ export type VerifyTenantDomainResponse = {
   verified: boolean;
 };
 
+/** The issuers an application trusts for the JWT bearer grant, keyed by issuer URL */
+export type ApplicationJWTBearerSettings = {
+  issuers?: Record<
+    string,
+    {
+      jwksUri?: string;
+      signAlgorithm?: string;
+      userInfoUri?: string;
+      externalIdFieldName?: string;
+    }
+  >;
+};
+
 /**
  * Options to create or update an OIDC application.
  *
@@ -64,6 +77,24 @@ export type OidcApplicationOptions = {
    * user's devices) notifies this app: with a back-channel logout URL, it is sent a logout token. Off
    * by default: like the other options, an update that leaves it out turns it off. */
   notifyOnForceLogout?: boolean;
+  jwtBearerSettings?: ApplicationJWTBearerSettings;
+  /** Import an existing client ID, unique in the project. On create only: when empty, one is generated. */
+  clientId?: string;
+  /** Import an existing client secret. On create only: when empty, one is generated. */
+  clientSecret?: string;
+  approvedRedirectUrls?: string[];
+  authorizationCodeDisabled?: boolean;
+  clientCredentialsDisabled?: boolean;
+  refreshTokenDisabled?: boolean;
+  jwtBearerDisabled?: boolean;
+  deviceCodeDisabled?: boolean;
+  /** Require PKCE on the authorization code flow in addition to client authentication */
+  forcePkce?: boolean;
+  /** The default audience of issued tokens: "projectId", "clientId", or empty for both. Applies only to
+   * apps with a `clientType`. */
+  defaultAudience?: string;
+  /** The app's custom attribute values, keyed by attribute name */
+  customAttributes?: Record<string, any>;
 };
 
 /**
@@ -128,6 +159,8 @@ export type SamlApplicationOptions = {
    * user's devices) notifies this app: with single logout over the "soap" binding, it is sent a
    * LogoutRequest. Off by default: like the other options, an update that leaves it out turns it off. */
   notifyOnForceLogout?: boolean;
+  /** The app's custom attribute values, keyed by attribute name */
+  customAttributes?: Record<string, any>;
 };
 
 /**
@@ -144,11 +177,15 @@ export type WsFedApplicationOptions = {
   enabled?: boolean;
   realm: string;
   replyUrl: string;
+  /** More allowed reply URLs, `*` wildcards are supported. `replyUrl` is the default. */
+  replyAllowedCallbacks?: string[];
   attributeMapping?: SamlIdpAttributeMappingInfo[];
   groupsMapping?: SamlIdpGroupsMappingInfo[];
   forceAuthentication?: boolean;
   logoutRedirectUrl?: string;
   errorRedirectUrl?: string;
+  /** The app's custom attribute values, keyed by attribute name */
+  customAttributes?: Record<string, any>;
 };
 
 /**
@@ -571,14 +608,28 @@ export type PasswordSettings = {
   lowercase: boolean;
   uppercase: boolean;
   number: boolean;
-  nonAlphaNumeric: boolean;
   expiration: boolean;
   expirationWeeks: number;
   reuse: boolean;
   reuseAmount: number;
   lock: boolean;
   lockAttempts: number;
-};
+} & (
+  | {
+      /** Whether a password must contain a non-alphanumeric character */
+      nonAlphanumeric: boolean;
+      /** @deprecated Use nonAlphanumeric instead */
+      nonAlphaNumeric?: boolean;
+    }
+  | {
+      nonAlphanumeric?: boolean;
+      /**
+       * @deprecated Use nonAlphanumeric instead. Accepted by `configureSettings`, where it takes
+       * precedence over nonAlphanumeric. `getSettings` never returns it.
+       */
+      nonAlphaNumeric: boolean;
+    }
+);
 
 /** Represents OIDC settings of an SSO application in a project. */
 export type SSOApplicationOIDCSettings = {
@@ -688,6 +739,12 @@ export type Role = {
   id?: string;
 };
 
+/** A field to sort search results by */
+export type SearchSort = {
+  field: string;
+  desc?: boolean;
+};
+
 /** Search roles based on the parameters */
 export type RoleSearchOptions = {
   tenantIds?: string[];
@@ -695,6 +752,9 @@ export type RoleSearchOptions = {
   roleNameLike?: string; // Search roles where name contains this - case insensitive
   permissionNames?: string[];
   includeProjectRoles?: boolean; // Include project roles in the search
+  roleIds?: string[]; // Only return roles with these IDs
+  text?: string; // Free text search across the role's fields
+  sort?: SearchSort[];
 };
 
 /** Represents a group in a project. It has an id and display name and a list of group members. */
@@ -794,6 +854,9 @@ export type User = {
   email?: string;
   phone?: string;
   displayName?: string;
+  givenName?: string;
+  middleName?: string;
+  familyName?: string;
   roles?: string[];
   userTenants?: AssociatedTenant[];
   customAttributes?: Record<string, AttributesTypes>;
@@ -802,6 +865,7 @@ export type User = {
   verifiedPhone?: boolean;
   test?: boolean;
   additionalLoginIds?: string[];
+  ssoAppIds?: string[];
   familyAssociations?: AssociatedFamily[];
   password?: string; // a cleartext password to set for the user
   hashedPassword?: UserPasswordHashed; // a prehashed password to set for the user
@@ -1628,6 +1692,37 @@ export type TokenHookSettings = {
   failOpen?: boolean;
 };
 
+/** Overrides the project's token lifetimes and JWT templates for an inbound application. */
+export type InboundApplicationSessionSettings = {
+  /** Whether these settings are used. When false, the project's are. */
+  enabled?: boolean;
+  refreshTokenExpiration?: number;
+  refreshTokenExpirationUnit?: ExpirationUnit;
+  sessionTokenExpiration?: number;
+  sessionTokenExpirationUnit?: ExpirationUnit;
+  keySessionTokenExpiration?: number;
+  keySessionTokenExpirationUnit?: ExpirationUnit;
+  userTemplateId?: string;
+  keyTemplateId?: string;
+  /** Reject a refresh token that was not used for `inactivityTime`, so the client must authorize again */
+  enableInactivity?: boolean;
+  inactivityTime?: number;
+  inactivityTimeUnit?: ExpirationUnit | 'seconds';
+};
+
+/** The claims a scope of an inbound application adds to its tokens. */
+export type InboundApplicationScopeClaimMapping = {
+  scope: string;
+  /** Claim names and their value templates. Ignored when `useProjectMapping` is true. */
+  claims?: Record<string, string>;
+  /** Shown for the scope on the consent screen */
+  description?: string;
+  /** Use the project's mapping for this scope */
+  useProjectMapping?: boolean;
+  /** Always grant the scope, so it cannot be deselected on consent */
+  mandatory?: boolean;
+};
+
 /**
  * Represents an inbound application request in a project.
  * This type is used to create a new inbound application in a project.
@@ -1645,6 +1740,23 @@ export type InboundApplicationOptions = {
   forceDpop?: boolean;
   /** Run a management flow before access tokens are issued. On patch, omit to leave the hook unchanged. */
   tokenHookSettings?: TokenHookSettings;
+  scopeClaimMapping?: InboundApplicationScopeClaimMapping[];
+  jwtBearerSettings?: ApplicationJWTBearerSettings;
+  /** Overrides the project's token lifetimes. An update replaces the whole app, so pass the current settings. */
+  sessionSettings?: InboundApplicationSessionSettings;
+  /** The app's custom attribute values, keyed by attribute name */
+  customAttributes?: Record<string, any>;
+  /** Require PKCE on the authorization code flow in addition to client authentication */
+  forcePkce?: boolean;
+  /** The default audience of issued tokens: "projectId", "clientId", or empty for both */
+  defaultAudience?: string;
+  /** Make the app a client in the Agentic Identity Hub. On update, false keeps the stored value: use patch to turn it off. */
+  agentic?: boolean;
+  /**
+   * The user who owns the app, as a user ID or a login ID. Needs a management key that can read users.
+   * Defaults to the caller on create. On update, empty keeps the stored value: use patch to clear it.
+   */
+  createdBy?: string;
 };
 
 /**
@@ -1708,7 +1820,9 @@ export type InboundApplicationConsentSearchOptions = {
   appId?: string;
   userId?: string;
   consentId?: string;
+  tenantId?: string;
   page?: number;
+  limit?: number;
 };
 
 export type InboundApplicationConsentDeleteOptions = {
@@ -2100,6 +2214,7 @@ export type RoleUpdateRequest = {
   permissionNames?: string[];
   tenantId?: string;
   default?: boolean;
+  private?: boolean;
 };
 
 /** The type of a project list (currently "ip" or "text"). */
