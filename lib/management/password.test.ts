@@ -1,7 +1,7 @@
 import { SdkResponse } from '@descope/core-js-sdk';
 import withManagement from '.';
 import apiPaths from './paths';
-import { PasswordSettings } from './types';
+import { LoadedPasswordSettings, PasswordSettings } from './types';
 import { mockHttpClient, resetMockHttpClient } from './testutils';
 
 const management = withManagement(mockHttpClient);
@@ -39,7 +39,8 @@ describe('Management Password', () => {
       };
       mockHttpClient.get.mockResolvedValue(httpResponse);
 
-      const resp: SdkResponse<PasswordSettings> = await management.password.getSettings('test');
+      const resp: SdkResponse<LoadedPasswordSettings> =
+        await management.password.getSettings('test');
 
       expect(mockHttpClient.get).toHaveBeenCalledWith(apiPaths.password.settings, {
         queryParams: { tenantId: 'test' },
@@ -51,6 +52,9 @@ describe('Management Password', () => {
         ok: true,
         response: httpResponse,
       });
+
+      const { nonAlphanumeric }: { nonAlphanumeric: boolean } = resp.data!;
+      expect(nonAlphanumeric).toBe(true);
     });
   });
 

@@ -631,6 +631,9 @@ export type PasswordSettings = {
     }
 );
 
+/** Password settings as loaded from the API */
+export type LoadedPasswordSettings = PasswordSettings & { nonAlphanumeric: boolean };
+
 /** Represents OIDC settings of an SSO application in a project. */
 export type SSOApplicationOIDCSettings = {
   loginPageUrl: string;
