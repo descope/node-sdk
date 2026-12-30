@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.5.0](https://github.com/descope/node-sdk/compare/v3.4.0...v3.5.0) (2026-12-30)
+
+
+### Features
+
+* add lastUsedTime to access keys ([#863](https://github.com/descope/node-sdk/issues/863)) ([d070503](https://github.com/descope/node-sdk/commit/d0705032db944596bb36b7b0d6cfd38c4433d9de))
+
+
+### Bug Fixes
+
+* **deps:** update dependency jose to v6.3.1 ([#865](https://github.com/descope/node-sdk/issues/865)) ([ce3d4be](https://github.com/descope/node-sdk/commit/ce3d4be3b5668943094d6ad046d0274d3ba0b14b))
+* **management:** send the password nonAlphanumeric setting and add missing request fields ([#867](https://github.com/descope/node-sdk/issues/867)) ([3c8dbc1](https://github.com/descope/node-sdk/commit/3c8dbc13ad370eef8fefe0ff5411cb830ae03445))
+
 ## [3.4.0](https://github.com/descope/node-sdk/compare/v3.3.0...v3.4.0) (2026-12-27)
 
 
