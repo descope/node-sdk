@@ -1,7 +1,7 @@
 import { SdkResponse } from '@descope/core-js-sdk';
 import withManagement from '.';
 import apiPaths from './paths';
-import { PasswordSettings } from './types';
+import { LoadedPasswordSettings, PasswordSettings } from './types';
 import { mockHttpClient, resetMockHttpClient } from './testutils';
 
 const management = withManagement(mockHttpClient);
@@ -18,7 +18,7 @@ const mockPasswordSettings: PasswordSettings = {
   lowercase: true,
   uppercase: false,
   number: true,
-  nonAlphaNumeric: false,
+  nonAlphanumeric: true,
 };
 
 describe('Management Password', () => {
@@ -39,7 +39,8 @@ describe('Management Password', () => {
       };
       mockHttpClient.get.mockResolvedValue(httpResponse);
 
-      const resp: SdkResponse<PasswordSettings> = await management.password.getSettings('test');
+      const resp: SdkResponse<LoadedPasswordSettings> =
+        await management.password.getSettings('test');
 
       expect(mockHttpClient.get).toHaveBeenCalledWith(apiPaths.password.settings, {
         queryParams: { tenantId: 'test' },
@@ -51,6 +52,9 @@ describe('Management Password', () => {
         ok: true,
         response: httpResponse,
       });
+
+      const { nonAlphanumeric }: { nonAlphanumeric: boolean } = resp.data!;
+      expect(nonAlphanumeric).toBe(true);
     });
   });
 
@@ -82,6 +86,26 @@ describe('Management Password', () => {
         ok: true,
         response: httpResponse,
       });
+    });
+
+    it('should send the deprecated nonAlphaNumeric under the name the API accepts', async () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => {},
+        clone: () => ({ json: () => Promise.resolve() }),
+        status: 200,
+      });
+
+      // settings as loaded from the API, changed through the deprecated field
+      await management.password.configureSettings('test', {
+        ...mockPasswordSettings,
+        nonAlphanumeric: false,
+        nonAlphaNumeric: true,
+      });
+
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body).toEqual({ ...mockPasswordSettings, nonAlphanumeric: true, tenantId: 'test' });
+      expect(body).not.toHaveProperty('nonAlphaNumeric');
     });
   });
 });

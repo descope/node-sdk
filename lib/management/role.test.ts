@@ -325,6 +325,9 @@ describe('Management Role', () => {
         roleNames: ['r'],
         roleNameLike: 'x',
         permissionNames: ['p'],
+        roleIds: ['id'],
+        text: 'free',
+        sort: [{ field: 'name', desc: true }],
       };
       const resp: SdkResponse<Role[]> = await management.role.search(req);
 

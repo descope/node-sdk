@@ -30,15 +30,11 @@ import {
   SingleUserResponse,
   LogoutSessionRange,
   LogoutSessionsCreatedBetweenOptions,
+  SearchSort,
 } from './types';
 import { DeliveryMethodForTestUser } from '../types';
 import apiPaths from './paths';
 import { transformUsersForBatch, withCustomAttributes } from './helpers';
-
-type SearchSort = {
-  field: string;
-  desc?: boolean;
-};
 
 type RolesList = {
   values: string[];
@@ -55,6 +51,7 @@ type SearchRequest = {
   statuses?: UserStatus[];
   roles?: string[];
   tenantIds?: string[];
+  includeSubTenants?: boolean; // Also return users of the sub-tenants of tenantIds
   customAttributes?: Record<string, AttributesTypes>;
   withTestUser?: boolean;
   testUsersOnly?: boolean;
