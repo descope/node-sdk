@@ -3,6 +3,11 @@ import apiPaths from './paths';
 import { MgmtKey, MgmtKeyCreateResponse, MgmtKeyReBac, MgmtKeyStatus } from './types';
 
 const withManagementKey = (httpClient: HttpClient) => ({
+  /**
+   * Create a new management key.
+   * This request is never retried automatically, since every call that reaches the server creates another key.
+   * After a failure, search for the key before calling create again.
+   */
   create: (
     name: string,
     reBac: MgmtKeyReBac,
@@ -11,13 +16,17 @@ const withManagementKey = (httpClient: HttpClient) => ({
     permittedIps?: string[],
   ): Promise<SdkResponse<MgmtKeyCreateResponse>> =>
     transformResponse(
-      httpClient.put(apiPaths.managementKey.create, {
-        name,
-        description,
-        expiresIn,
-        permittedIps,
-        reBac,
-      }),
+      httpClient.put(
+        apiPaths.managementKey.create,
+        {
+          name,
+          description,
+          expiresIn,
+          permittedIps,
+          reBac,
+        },
+        { disableRetry: true },
+      ),
     ),
 
   update: (
