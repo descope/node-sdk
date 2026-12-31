@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.1](https://github.com/descope/node-sdk/compare/v3.5.0...v3.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **management:** do not retry key creation, add private to roles and fix response types ([#870](https://github.com/descope/node-sdk/issues/870)) ([41ca5af](https://github.com/descope/node-sdk/commit/41ca5af5f0704935a6b8c9ba69def88209bc7f2a))
+
 ## [3.5.0](https://github.com/descope/node-sdk/compare/v3.4.0...v3.5.0) (2026-12-30)
 
 
