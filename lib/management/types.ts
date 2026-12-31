@@ -225,17 +225,23 @@ export type CreateSSOApplicationResponse = {
 export type AccessKey = {
   id: string;
   name: string;
+  /** When the key expires, in epoch seconds. 0 when the key does not expire. */
+  expireTime: number;
+  /** @deprecated Never returned by the API. Use `expireTime`. */
   expiredTime: number;
   roleNames: string[];
   keyTenants?: AssociatedTenant[];
   status: string;
   createdTime: number;
+  /** @deprecated Never returned by the API. Use `expireTime`. */
   expiresTime: number;
   createdBy: string;
   clientId: string;
   boundUserId?: string;
   description?: string;
   permittedIps?: string[];
+  customClaims?: Record<string, any>;
+  customAttributes?: Record<string, any>;
   /** The resource the key is bound to. Absent for a key that is not bound to a resource. */
   resource?: AccessKeyResource;
   /** When the key was last used, in epoch seconds. It can be behind by about 15 minutes. Absent or 0 when no use was recorded. */
@@ -723,9 +729,20 @@ export type SSOApplicationSecretResponse = {
  * It also has a flag indicating whether it is system default or not.
  */
 export type Permission = {
+  id: string;
   name: string;
   description?: string;
   systemDefault: boolean;
+};
+
+/** Represents a permission to create in a batch request. */
+export type PermissionCreateRequest = {
+  name: string;
+  description?: string;
+  /** @deprecated Ignored when creating a permission. */
+  id?: string;
+  /** @deprecated Ignored when creating a permission. */
+  systemDefault?: boolean;
 };
 
 /** Represents a role in a project. It has a name and optionally a description and
@@ -739,7 +756,21 @@ export type Role = {
   tenantId?: string;
   default?: boolean;
   private?: boolean;
+  id: string;
+};
+
+/** Represents a role to create in a batch request. */
+export type RoleCreateRequest = {
+  name: string;
+  description?: string;
+  permissionNames?: string[];
+  tenantId?: string;
+  default?: boolean;
+  private?: boolean;
+  /** @deprecated Ignored when creating a role. */
   id?: string;
+  /** @deprecated Ignored when creating a role. */
+  createdTime?: number;
 };
 
 /** A field to sort search results by */

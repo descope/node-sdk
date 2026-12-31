@@ -1279,6 +1279,8 @@ You can create, update, delete or load access keys, as well as search according 
 // If customClaims is supplied, then those claims will be present in the JWT returned by calls to ExchangeAccessKey.
 // If description is supplied, then the access key will hold a descriptive text.
 // If permittedIps is supplied, then the access key can only be used from that list of IP addresses or CIDR ranges.
+// Creating a key is never retried automatically, since every call that reaches the server creates another key.
+// After a failure, search for the key before calling create again.
 await descopeClient.management.accessKey.create(
   'key-name',
   123456789, // expiration time
@@ -1604,6 +1606,7 @@ const permissionNames = ['My Updated Permission'];
 descopeClient.management.role.create(name, description, permissionNames, tenantId);
 
 // Update will override all fields as is. Use carefully.
+// For example, updating a private role without the last `privateRole` argument makes it visible.
 const newName = 'My Updated Role';
 description = 'A revised description';
 permissionNames.push('Another Permission');

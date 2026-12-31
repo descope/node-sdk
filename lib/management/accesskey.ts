@@ -19,6 +19,8 @@ type MultipleKeysResponse = {
 const withAccessKey = (httpClient: HttpClient) => ({
   /**
    * Create a new access key for a project.
+   * This request is never retried automatically, since every call that reaches the server creates another key.
+   * After a failure, search for the key before calling create again.
    * @param name Access key name
    * @param expireTime When the access key expires. Keep at 0 to make it indefinite.
    * @param roles Optional roles in the project. Does not apply for multi-tenants
@@ -46,18 +48,22 @@ const withAccessKey = (httpClient: HttpClient) => ({
     resource?: AccessKeyResource,
   ): Promise<SdkResponse<CreatedAccessKeyResponse>> =>
     transformResponse(
-      httpClient.post(apiPaths.accessKey.create, {
-        name,
-        expireTime,
-        roleNames: roles,
-        keyTenants: tenants,
-        userId,
-        customClaims,
-        description,
-        permittedIps,
-        customAttributes,
-        resource,
-      }),
+      httpClient.post(
+        apiPaths.accessKey.create,
+        {
+          name,
+          expireTime,
+          roleNames: roles,
+          keyTenants: tenants,
+          userId,
+          customClaims,
+          description,
+          permittedIps,
+          customAttributes,
+          resource,
+        },
+        { disableRetry: true },
+      ),
     ),
   /**
    * Load an access key.
