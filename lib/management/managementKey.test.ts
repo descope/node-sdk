@@ -51,13 +51,17 @@ describe('Management Management Keys', () => {
         ['1.2.3.4'],
       );
 
-      expect(mockHttpClient.put).toHaveBeenCalledWith(apiPaths.managementKey.create, {
-        name: 'test-key',
-        description: 'desc',
-        expiresIn: 456,
-        permittedIps: ['1.2.3.4'],
-        reBac: { companyRoles: ['role1'] },
-      });
+      expect(mockHttpClient.put).toHaveBeenCalledWith(
+        apiPaths.managementKey.create,
+        {
+          name: 'test-key',
+          description: 'desc',
+          expiresIn: 456,
+          permittedIps: ['1.2.3.4'],
+          reBac: { companyRoles: ['role1'] },
+        },
+        { disableRetry: true },
+      );
       expect(resp.data).toEqual(mockCreateResponse);
     });
   });

@@ -1,19 +1,30 @@
 import { SdkResponse, transformResponse, HttpClient } from '@descope/core-js-sdk';
 import apiPaths from './paths';
-import { Role, RoleSearchOptions, RoleUpdateRequest } from './types';
+import { Role, RoleCreateRequest, RoleSearchOptions, RoleUpdateRequest } from './types';
 
 type MultipleRoleResponse = {
   roles: Role[];
 };
 
 const withRole = (httpClient: HttpClient) => ({
+  /**
+   * Create a new role.
+   * @param name The role name.
+   * @param description Optional role description.
+   * @param permissionNames Optional list of permission names granted by the role.
+   * @param tenantId Optional tenant ID the role belongs to.
+   * @param defaultRole Optional flag marking this role as a default role.
+   * @param privateRole Optional flag marking this role as private (hidden).
+   * @returns The created role.
+   */
   create: (
     name: string,
     description?: string,
     permissionNames?: string[],
     tenantId?: string,
     defaultRole?: boolean,
-  ): Promise<SdkResponse<never>> =>
+    privateRole?: boolean,
+  ): Promise<SdkResponse<Role>> =>
     transformResponse(
       httpClient.post(apiPaths.role.create, {
         name,
@@ -21,6 +32,7 @@ const withRole = (httpClient: HttpClient) => ({
         permissionNames,
         tenantId,
         default: defaultRole,
+        private: privateRole,
       }),
     ),
   /**
@@ -28,11 +40,23 @@ const withRole = (httpClient: HttpClient) => ({
    * @param roles An array of roles to create.
    * @returns The created roles.
    */
-  createBatch: (roles: Role[]): Promise<SdkResponse<Role[]>> =>
+  createBatch: (roles: RoleCreateRequest[]): Promise<SdkResponse<Role[]>> =>
     transformResponse<MultipleRoleResponse, Role[]>(
       httpClient.post(apiPaths.role.createBatch, { roles }),
       (data) => data.roles,
     ),
+  /**
+   * Update an existing role by its name. All fields are replaced: an optional field that is left
+   * out is cleared, so leaving out privateRole makes a private role visible.
+   * @param name The current role name.
+   * @param newName The updated role name.
+   * @param description Optional updated role description.
+   * @param permissionNames Optional list of permission names granted by the role.
+   * @param tenantId Optional tenant ID the role belongs to.
+   * @param defaultRole Optional flag marking this role as a default role.
+   * @param privateRole Optional flag marking this role as private (hidden).
+   * @returns The updated role.
+   */
   update: (
     name: string,
     newName: string,
@@ -40,7 +64,8 @@ const withRole = (httpClient: HttpClient) => ({
     permissionNames?: string[],
     tenantId?: string,
     defaultRole?: boolean,
-  ): Promise<SdkResponse<never>> =>
+    privateRole?: boolean,
+  ): Promise<SdkResponse<Role>> =>
     transformResponse(
       httpClient.post(apiPaths.role.update, {
         name,
@@ -49,16 +74,20 @@ const withRole = (httpClient: HttpClient) => ({
         permissionNames,
         tenantId,
         default: defaultRole,
+        private: privateRole,
       }),
     ),
   /**
-   * Update an existing role by its ID.
+   * Update an existing role by its ID. All fields are replaced: an optional field that is left
+   * out is cleared, so leaving out privateRole makes a private role visible.
    * @param id The ID of the role to update.
    * @param newName The updated role name.
    * @param description Optional updated role description.
    * @param permissionNames Optional list of permission names granted by the role.
    * @param tenantId Optional tenant ID the role belongs to.
    * @param defaultRole Optional flag marking this role as a default role.
+   * @param privateRole Optional flag marking this role as private (hidden).
+   * @returns The updated role.
    */
   updateWithId: (
     id: string,
@@ -67,7 +96,8 @@ const withRole = (httpClient: HttpClient) => ({
     permissionNames?: string[],
     tenantId?: string,
     defaultRole?: boolean,
-  ): Promise<SdkResponse<never>> =>
+    privateRole?: boolean,
+  ): Promise<SdkResponse<Role>> =>
     transformResponse(
       httpClient.post(apiPaths.role.update, {
         id,
@@ -76,6 +106,7 @@ const withRole = (httpClient: HttpClient) => ({
         permissionNames,
         tenantId,
         default: defaultRole,
+        private: privateRole,
       }),
     ),
   /**

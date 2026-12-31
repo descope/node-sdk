@@ -50,14 +50,18 @@ describe('Management SCIM Keys', () => {
         permittedIps: ['10.0.0.1', '192.168.1.0/24'],
       });
 
-      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.scimKey.create, {
-        tenantId: 't1',
-        ssoId: 'sso1',
-        name: 'scim key',
-        description: 'okta',
-        expireTime: 2000000000,
-        permittedIps: ['10.0.0.1', '192.168.1.0/24'],
-      });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.scimKey.create,
+        {
+          tenantId: 't1',
+          ssoId: 'sso1',
+          name: 'scim key',
+          description: 'okta',
+          expireTime: 2000000000,
+          permittedIps: ['10.0.0.1', '192.168.1.0/24'],
+        },
+        { disableRetry: true },
+      );
       expect(resp).toEqual({
         code: 200,
         data: mockCreatedResponse,

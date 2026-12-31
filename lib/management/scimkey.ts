@@ -22,6 +22,8 @@ const rejectRevokeMode = (revokeMode?: SCIMKeyRevokeMode) =>
 const withSCIMKey = (httpClient: HttpClient) => ({
   /**
    * Create a SCIM access key for a tenant. Existing SCIM keys of the same SSO configuration stay valid.
+   * This request is never retried automatically, since every call that reaches the server creates another key.
+   * After a failure, load the tenant's keys before calling create again.
    * @param tenantId The tenant the key provisions into
    * @param options Optional SSO configuration, name, description, expiry and permitted IPs
    * @returns The new key, its cleartext and the SCIM base URL. Make sure to save the cleartext securely.
@@ -31,14 +33,18 @@ const withSCIMKey = (httpClient: HttpClient) => ({
     options: SCIMKeyCreateOptions = {},
   ): Promise<SdkResponse<CreatedSCIMKeyResponse>> =>
     transformResponse(
-      httpClient.post(apiPaths.scimKey.create, {
-        tenantId,
-        ssoId: options.ssoId,
-        name: options.name,
-        description: options.description,
-        expireTime: options.expireTime,
-        permittedIps: options.permittedIps,
-      }),
+      httpClient.post(
+        apiPaths.scimKey.create,
+        {
+          tenantId,
+          ssoId: options.ssoId,
+          name: options.name,
+          description: options.description,
+          expireTime: options.expireTime,
+          permittedIps: options.permittedIps,
+        },
+        { disableRetry: true },
+      ),
     ),
   /**
    * Rotate the SCIM access keys of a tenant: create a new key and revoke the existing SCIM keys

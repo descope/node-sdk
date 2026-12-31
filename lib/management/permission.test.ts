@@ -7,9 +7,9 @@ import { Permission } from './types';
 const management = withManagement(mockHttpClient);
 
 const mockPermissions = [
-  { name: 'name', description: 'description', systemDefault: true },
-  { name: 'name2', description: 'description2', systemDefault: false },
-  { name: 'name3', description: 'description3', systemDefault: false },
+  { id: 'p1', name: 'name', description: 'description', systemDefault: true },
+  { id: 'p2', name: 'name2', description: 'description2', systemDefault: false },
+  { id: 'p3', name: 'name3', description: 'description3', systemDefault: false },
 ];
 
 const mockAllPermissionsResponse = {

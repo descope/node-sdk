@@ -1,4 +1,4 @@
-import { SdkResponse } from '@descope/core-js-sdk';
+import { createHttpClient, SdkResponse } from '@descope/core-js-sdk';
 import withManagement from '.';
 import apiPaths from './paths';
 import { mockHttpClient, resetMockHttpClient } from './testutils';
@@ -11,6 +11,8 @@ const mockAccessKeyResponse = {
   name: 'foo',
   description: '123ab',
   lastUsedTime: 1798452611,
+  expireTime: 1798452999,
+  customAttributes: { customAttr1: 'value1' },
 };
 
 const mockMgmtAccessKeyResponse = {
@@ -55,17 +57,21 @@ describe('Management Access Keys', () => {
         { customAttr1: 'value1' },
       );
 
-      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.create, {
-        name: 'foo',
-        expireTime: 123456789,
-        roleNames: ['r1', 'r2'],
-        keyTenants: null,
-        userId: 'uid',
-        customClaims: { k1: 'v1' },
-        description: 'hey',
-        permittedIps: ['10.0.0.1', '192.168.1.0/24'],
-        customAttributes: { customAttr1: 'value1' },
-      });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.accessKey.create,
+        {
+          name: 'foo',
+          expireTime: 123456789,
+          roleNames: ['r1', 'r2'],
+          keyTenants: null,
+          userId: 'uid',
+          customClaims: { k1: 'v1' },
+          description: 'hey',
+          permittedIps: ['10.0.0.1', '192.168.1.0/24'],
+          customAttributes: { customAttr1: 'value1' },
+        },
+        { disableRetry: true },
+      );
 
       expect(resp).toEqual({
         code: 200,
@@ -106,20 +112,50 @@ describe('Management Access Keys', () => {
         { id: 'res1', scopes: ['read', 'write'] },
       );
 
-      expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.accessKey.create, {
-        name: 'foo',
-        expireTime: 0,
-        roleNames: undefined,
-        keyTenants: [{ tenantId: 't1', roleNames: [] }],
-        userId: 'uid',
-        customClaims: undefined,
-        description: undefined,
-        permittedIps: undefined,
-        customAttributes: undefined,
-        resource: { id: 'res1', scopes: ['read', 'write'] },
-      });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.accessKey.create,
+        {
+          name: 'foo',
+          expireTime: 0,
+          roleNames: undefined,
+          keyTenants: [{ tenantId: 't1', roleNames: [] }],
+          userId: 'uid',
+          customClaims: undefined,
+          description: undefined,
+          permittedIps: undefined,
+          customAttributes: undefined,
+          resource: { id: 'res1', scopes: ['read', 'write'] },
+        },
+        { disableRetry: true },
+      );
 
       expect(resp.data?.key.resource).toEqual({ id: 'res1', scopes: ['read', 'write'] });
+    });
+
+    it('should not retry create on a transient error, while other calls are retried', async () => {
+      const respond = (status: number) =>
+        Promise.resolve(new Response(JSON.stringify(mockMgmtAccessKeyResponse), { status }));
+      const fetchMock = jest.fn();
+      const { accessKey } = withManagement(
+        createHttpClient({
+          baseUrl: 'https://example.com',
+          projectId: 'pid',
+          fetch: fetchMock,
+        } as unknown as Parameters<typeof createHttpClient>[0]),
+      );
+
+      fetchMock.mockImplementationOnce(() => respond(503)).mockImplementation(() => respond(200));
+      const created = await accessKey.create('foo', 0);
+      expect(created.ok).toBe(false);
+      expect(created.code).toBe(503);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      fetchMock.mockReset();
+      fetchMock.mockImplementationOnce(() => respond(503)).mockImplementation(() => respond(200));
+      const loaded = await accessKey.load('ak1');
+      expect(loaded.data?.expireTime).toBe(1798452999);
+      expect(loaded.data?.customAttributes).toEqual({ customAttr1: 'value1' });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
   });
 

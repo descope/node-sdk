@@ -8,18 +8,21 @@ const management = withManagement(mockHttpClient);
 
 const mockRoles = [
   {
+    id: 'r1',
     name: 'name',
     description: 'description',
     permissionNames: ['p1', 'p2'],
     createdTime: new Date().getTime(),
   },
   {
+    id: 'r2',
     name: 'name2',
     description: 'description2',
     permissionNames: ['p1'],
     createdTime: new Date().getTime(),
   },
   {
+    id: 'r3',
     name: 'name3',
     description: 'description3',
     permissionNames: [],
@@ -43,13 +46,20 @@ describe('Management Role', () => {
       const httpResponse = {
         ok: true,
         clone: () => ({
-          json: () => Promise.resolve(),
+          json: () => Promise.resolve(mockRoles[0]),
         }),
         status: 200,
       };
       mockHttpClient.post.mockResolvedValue(httpResponse);
 
-      const resp = await management.role.create('name', 'description', ['p1', 'p2'], 't1', true);
+      const resp: SdkResponse<Role> = await management.role.create(
+        'name',
+        'description',
+        ['p1', 'p2'],
+        't1',
+        true,
+        true,
+      );
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(apiPaths.role.create, {
         name: 'name',
@@ -57,10 +67,12 @@ describe('Management Role', () => {
         permissionNames: ['p1', 'p2'],
         tenantId: 't1',
         default: true,
+        private: true,
       });
 
       expect(resp).toEqual({
         code: 200,
+        data: mockRoles[0],
         ok: true,
         response: httpResponse,
       });
@@ -99,18 +111,19 @@ describe('Management Role', () => {
       const httpResponse = {
         ok: true,
         clone: () => ({
-          json: () => Promise.resolve(),
+          json: () => Promise.resolve(mockRoles[0]),
         }),
         status: 200,
       };
       mockHttpClient.post.mockResolvedValue(httpResponse);
 
-      const resp = await management.role.update(
+      const resp: SdkResponse<Role> = await management.role.update(
         'name',
         'newName',
         'description',
         ['p1', 'p2'],
         't1',
+        true,
         true,
       );
 
@@ -121,10 +134,12 @@ describe('Management Role', () => {
         description: 'description',
         permissionNames: ['p1', 'p2'],
         default: true,
+        private: true,
       });
 
       expect(resp).toEqual({
         code: 200,
+        data: mockRoles[0],
         ok: true,
         response: httpResponse,
       });
@@ -136,18 +151,19 @@ describe('Management Role', () => {
       const httpResponse = {
         ok: true,
         clone: () => ({
-          json: () => Promise.resolve(),
+          json: () => Promise.resolve(mockRoles[0]),
         }),
         status: 200,
       };
       mockHttpClient.post.mockResolvedValue(httpResponse);
 
-      const resp = await management.role.updateWithId(
+      const resp: SdkResponse<Role> = await management.role.updateWithId(
         'id',
         'newName',
         'description',
         ['p1', 'p2'],
         't1',
+        true,
         true,
       );
 
@@ -158,10 +174,12 @@ describe('Management Role', () => {
         description: 'description',
         permissionNames: ['p1', 'p2'],
         default: true,
+        private: true,
       });
 
       expect(resp).toEqual({
         code: 200,
+        data: mockRoles[0],
         ok: true,
         response: httpResponse,
       });

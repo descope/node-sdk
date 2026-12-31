@@ -1,6 +1,6 @@
 import { SdkResponse, transformResponse, HttpClient } from '@descope/core-js-sdk';
 import apiPaths from './paths';
-import { Permission, PermissionUpdateRequest } from './types';
+import { Permission, PermissionCreateRequest, PermissionUpdateRequest } from './types';
 
 type MultiplePermissionResponse = {
   permissions: Permission[];
@@ -13,7 +13,7 @@ const withPermission = (httpClient: HttpClient) => ({
    * Create multiple permissions in a single batch request.
    * @param permissions An array of permissions to create.
    */
-  createBatch: (permissions: Permission[]): Promise<SdkResponse<never>> =>
+  createBatch: (permissions: PermissionCreateRequest[]): Promise<SdkResponse<never>> =>
     transformResponse(httpClient.post(apiPaths.permission.createBatch, { permissions })),
   update: (name: string, newName: string, description?: string): Promise<SdkResponse<never>> =>
     transformResponse(httpClient.post(apiPaths.permission.update, { name, newName, description })),
