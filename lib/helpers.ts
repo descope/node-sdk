@@ -24,6 +24,19 @@ function getTenantClaims(authInfo: AuthenticationInfo, tenant: string) {
 }
 
 /**
+ * Get every Set-Cookie header as a separate entry. Headers.get() joins repeated
+ * Set-Cookie headers with a comma, which cannot be split reliably (Expires contains commas).
+ */
+const getSetCookies = (headers?: Headers): string[] => {
+  if (!headers) return [];
+  // getSetCookie is missing from older TS lib typings and older runtimes
+  const { getSetCookie } = headers as Headers & { getSetCookie?: () => string[] };
+  if (typeof getSetCookie === 'function') return getSetCookie.call(headers);
+  const combined = headers.get('set-cookie');
+  return combined ? [combined] : [];
+};
+
+/**
  * Parse the cookie string and return the value of the cookie
  * @param cookie the raw cookie string
  * @param name the name of the cookie to get value for
@@ -83,12 +96,12 @@ export const withCookie: SdkFnWrapper<{ refreshJwt?: string; cookies?: string[] 
     const cookies: string[] = [];
 
     if (!refreshJwt) {
-      if (resp.response?.headers.get('set-cookie')) {
-        refreshJwt = getCookieValue(
-          resp.response?.headers.get('set-cookie'),
-          refreshTokenCookieName,
-        );
-        cookies.push(resp.response?.headers.get('set-cookie')!);
+      const setCookies = getSetCookies(resp.response?.headers);
+      if (setCookies.length) {
+        refreshJwt = setCookies
+          .map((setCookie) => getCookieValue(setCookie, refreshTokenCookieName))
+          .find(Boolean);
+        cookies.push(...setCookies);
       }
     } else {
       cookies.push(generateCookie(refreshTokenCookieName, refreshJwt, rest));
